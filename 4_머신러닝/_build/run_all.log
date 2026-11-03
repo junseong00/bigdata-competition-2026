@@ -1,0 +1,25 @@
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/01_자료준비_분할_누수점검.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/02_튜닝_분할a_시간순서CV.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/03_검증연도_모형선택_보정.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/04_시험평가_분할a_2024.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/05_해석_SHAP_EBM_점수표.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/06_분할bc_확장변수_최소변수.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/07_대전_유성구_적용.ipynb
+/home/junseong/work/빅데이터_경진대회/경진대회_메인/4_머신러닝/08_화면용_자료.ipynb
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+01_자료준비_분할_누수점검.ipynb: 실행 완료 11s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+02_튜닝_분할a_시간순서CV.ipynb: 실행 완료 844s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+03_검증연도_모형선택_보정.ipynb: 실행 완료 50s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+04_시험평가_분할a_2024.ipynb: 실행 완료 138s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+05_해석_SHAP_EBM_점수표.ipynb: 실행 완료 216s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+07_대전_유성구_적용.ipynb: 실행 완료 12s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+08_화면용_자료.ipynb: 실행 완료 6s, 오류 0개
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+06_분할bc_확장변수_최소변수.ipynb: 실행 완료 640s, 오류 0개
+전체 실행 끝: 2026-11-04 01:02:32

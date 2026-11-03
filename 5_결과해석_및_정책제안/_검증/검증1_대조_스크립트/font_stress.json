@@ -1,0 +1,216 @@
+{
+ "1366x768 NanumGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x768 NanumBarunGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x768 Hancom Gothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x768 NanumSquare": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x768 Baekmuk Gulim": {
+  "font_ok": true,
+  "lookup_bad": 79,
+  "scenario_bad": 0,
+  "yuseong_bad": 3,
+  "evidence_bad": 1,
+  "ex": [
+   [
+    12,
+    0,
+    [
+     "DIV.panel lk-in \"건물 조건화재 전에 아는 정보 · 유형 단위\n     \" [18,70,447,732]",
+     "DIV.lk-out \"선택한 유형아파트 · 1층 · 조적계 · 지하층 모름\n\" [461,70,1333,732]"
+    ],
+    []
+   ],
+   [
+    26,
+    0,
+    [
+     "DIV.small ys-notes \"실제 건물 목록이 아닌 유형 단위 우선순위. 분모는 화\" [18,696,1333,747]"
+    ],
+    []
+   ]
+  ]
+ },
+ "1366x643 NanumGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x643 NanumBarunGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x643 Hancom Gothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x643 NanumSquare": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1366x643 Baekmuk Gulim": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1920x1080 NanumGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1920x1080 NanumBarunGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1920x1080 Hancom Gothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1920x1080 NanumSquare": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1920x1080 Baekmuk Gulim": {
+  "font_ok": true,
+  "lookup_bad": 79,
+  "scenario_bad": 0,
+  "yuseong_bad": 3,
+  "evidence_bad": 1,
+  "ex": [
+   [
+    15,
+    0,
+    [
+     "DIV.panel lk-in \"건물 조건화재 전에 아는 정보 · 유형 단위\n     \" [26,100,629,1027]",
+     "DIV.lk-out \"선택한 유형아파트 · 1층 · 조적계 · 지하층 모름\n\" [648,100,1879,1027]"
+    ],
+    []
+   ],
+   [
+    31,
+    0,
+    [
+     "DIV.small ys-notes \"실제 건물 목록이 아닌 유형 단위 우선순위. 분모는 화\" [26,972,1879,1043]"
+    ],
+    []
+   ]
+  ]
+ },
+ "1280x720 NanumGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1280x720 NanumBarunGothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1280x720 Hancom Gothic": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1280x720 NanumSquare": {
+  "font_ok": true,
+  "lookup_bad": 0,
+  "scenario_bad": 0,
+  "yuseong_bad": 0,
+  "evidence_bad": 0,
+  "ex": []
+ },
+ "1280x720 Baekmuk Gulim": {
+  "font_ok": true,
+  "lookup_bad": 79,
+  "scenario_bad": 0,
+  "yuseong_bad": 3,
+  "evidence_bad": 1,
+  "ex": [
+   [
+    12,
+    0,
+    [
+     "DIV.panel lk-in \"건물 조건화재 전에 아는 정보 · 유형 단위\n     \" [17,66,419,687]",
+     "DIV.lk-out \"선택한 유형아파트 · 1층 · 조적계 · 지하층 모름\n\" [432,66,1248,687]"
+    ],
+    []
+   ],
+   [
+    28,
+    0,
+    [
+     "DIV.small ys-notes \"실제 건물 목록이 아닌 유형 단위 우선순위. 분모는 화\" [17,655,1248,703]"
+    ],
+    []
+   ]
+  ]
+ }
+}

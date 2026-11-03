@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화재 확대 위험 조회 시제품</title>
+<!-- 5단계 분석 시스템 시제품. 이 파일은 _build/build_html.py가 _build/template.html과 4단계 화면용 자료로 만든다. 직접 고치지 말고 템플릿을 고친 뒤 다시 빌드한다. -->
+<style>
+:root{
+  --bg:#ffffff; --panel:#f4f6f9; --line:#c3cad5; --line2:#8a97aa;
+  --ink:#0b1220; --ink2:#26354a; --ink3:#3f4d61;
+  --accent:#1d4ed8;
+  --model:#312e81; --model-bg:#e2e5ff;
+  --meas:#064e3b; --meas-bg:#d3f3e4;
+  --warn:#6b2509; --warn-bg:#fff0d6; --warn-line:#d97706;
+  --b0:#d5e3f1; --b1:#fae2a2; --b2:#f5b07a; --b3:#ea876a;
+  --risk:#1e3a8a; --risk-bg:#e3eafc; --risk-bar:#3557c8;
+  --burden:#7c2d12; --burden-bg:#fdebdf; --burden-bar:#c2410c;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(11px, min(1.25vw, 2.15vh), 30px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;line-height:1.35;font-variant-numeric:tabular-nums}
+.app{height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:1rem;padding:.4rem 1.1rem;border-bottom:.18rem solid var(--ink)}
+header h1{margin:0;font-size:1.45rem;letter-spacing:-.01em;white-space:nowrap;line-height:1.2}
+header h1 .proto{display:inline-block;font-size:.78rem;vertical-align:.2em;border:.12rem solid var(--ink);border-radius:.3rem;padding:0 .35rem;margin-left:.45rem}
+header .sub{font-size:.78rem;color:var(--ink2);white-space:nowrap}
+nav.tabs{margin-left:auto;display:flex;gap:.35rem}
+nav.tabs button{font:inherit;font-size:.95rem;font-weight:700;padding:.35rem .7rem;border:.12rem solid var(--ink);background:#fff;color:var(--ink);border-radius:.4rem;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+main{overflow:auto;padding:.55rem 1.1rem;min-height:0}
+.tab{display:none;height:100%}
+.tab.on{display:block}
+footer{background:var(--ink);color:#fff;font-size:.84rem;padding:.35rem 1.1rem;display:flex;flex-wrap:wrap;gap:.1rem 1.3rem;align-items:center}
+footer .fx b{color:#fcd34d;margin-right:.3rem}
+footer .meta{margin-left:auto;color:#cbd5e1;font-size:.72rem}
+h2{margin:0 0 .35rem;font-size:1.1rem}
+h2 .hint,h3 .hint{font-size:.76rem;font-weight:400;color:var(--ink3);margin-left:.35rem}
+h3{margin:0 0 .3rem;font-size:1rem}
+.panel{background:var(--panel);border:.07rem solid var(--line);border-radius:.45rem;padding:.5rem .75rem}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;padding:.02rem .35rem;border-radius:.25rem;vertical-align:.12em;white-space:nowrap;border:.06rem solid transparent}
+.tag.model{background:var(--model-bg);color:var(--model);border-color:#a5acf0}
+.tag.meas{background:var(--meas-bg);color:var(--meas);border-color:#86d3ad}
+.tag.est{background:#eef2f7;color:#26354a;border-color:#94a3b8}
+.tag.warnt{background:#ffe8c7;color:#6b2509;border-color:#e08a1e}
+.tag.misfit{background:#fde2e2;color:#7a1515;border-color:#e57373}
+.small{font-size:.76rem;color:var(--ink2);line-height:1.35}
+.notes{margin:.3rem 0 0;padding-left:1.05rem;font-size:.78rem;color:var(--ink2)}
+.notes li{margin:.1rem 0}
+.seg{display:flex;flex-wrap:wrap;gap:.28rem}
+.seg button,.btn{font:inherit;font-size:.95rem;padding:.24rem .5rem;border:.12rem solid var(--line2);background:#fff;color:var(--ink);border-radius:.35rem;cursor:pointer;line-height:1.25}
+.seg button .pt{font-size:.74rem;color:var(--ink3);margin-left:.28rem;font-weight:700}
+.seg button[aria-pressed="true"],.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button[aria-pressed="true"] .pt{color:#dbe6ff}
+.field{margin-bottom:.5rem}
+.flabel{font-weight:700;font-size:.95rem;margin-bottom:.22rem}
+.flabel small{font-weight:400;color:var(--ink3);font-size:.74rem;margin-left:.3rem}
+.warn{background:var(--warn-bg);border-left:.3rem solid var(--warn-line);color:var(--warn);padding:.3rem .5rem;font-size:.84rem;border-radius:.25rem;font-weight:600}
+.okbox{background:#e9eef5;border-left:.3rem solid #64748b;color:var(--ink2);padding:.3rem .5rem;font-size:.84rem;border-radius:.25rem}
+.grade{display:inline-block;padding:0 .45rem;border-radius:.3rem;font-weight:800;border:.06rem solid #00000033}
+.g0{background:var(--b0)}.g1{background:var(--b1)}.g2{background:var(--b2)}.g3{background:var(--b3)}
+
+/* ① 조회 */
+.lk{display:grid;grid-template-columns:26rem minmax(0,1fr);gap:.8rem;height:100%}
+.lk-out{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.sel{font-size:1.25rem;font-weight:800;line-height:1.2}
+.sel .lbl{font-size:.8rem;font-weight:700;color:var(--ink3);margin-right:.5rem}
+.hl{display:grid;grid-template-columns:1.15fr 1fr;gap:.2rem .8rem;align-items:end}
+.hl-label{font-size:.9rem;font-weight:700;color:var(--ink2)}
+.hl-row{display:flex;align-items:flex-end;gap:.55rem}
+.hl-tags{display:flex;flex-direction:column;align-items:flex-start;gap:.18rem;padding-bottom:.45rem;min-width:0}
+.hl-tags .tag{font-size:.8rem;white-space:normal;line-height:1.25}
+.hl-p{font-size:3.5rem;font-weight:800;line-height:1.02;letter-spacing:-.02em;white-space:nowrap}
+.hl-ratio{font-size:2.6rem;font-weight:800;line-height:1.02}
+.hl-ratio .unit{font-size:1.4rem;margin-left:.15rem}
+.dimnum{color:#8d97a6}
+.hl-sub{font-size:.74rem;color:var(--ink2);margin-top:.15rem}
+.hl-alert{grid-column:1 / -1}
+.hl-alert:empty{display:none}
+.hl-alert .warn,.hl-alert .mis{padding:.2rem .5rem;font-size:.8rem;margin-top:.15rem}
+.mis{background:#fdeaea;border-left:.3rem solid #d84a4a;color:#6b1414;border-radius:.25rem;font-weight:600}
+.gauge svg{width:100%;height:auto;display:block}
+.legend{font-size:.74rem;color:var(--ink2);display:flex;flex-wrap:wrap;gap:.1rem 1rem}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.card h3{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+table.kv{width:100%;border-collapse:collapse;font-size:.9rem}
+table.kv th,table.kv td{padding:.12rem .3rem;border-bottom:.06rem solid var(--line);text-align:left;white-space:nowrap}
+table.kv th{font-size:.76rem;color:var(--ink3);font-weight:700}
+table.kv td.num,table.kv th.num{text-align:right}
+table.kv td.b{font-weight:800}
+.scres{margin:.35rem 0 .25rem;font-size:1rem}
+.scres b{font-size:1.1rem}
+#evid-flag{margin-top:.35rem}
+
+/* ② 유성구 */
+.ys-head{display:flex;gap:1rem;align-items:flex-start;justify-content:space-between}
+.ys-facts{font-size:.9rem;line-height:1.4}
+.ys-facts .big{font-size:1.05rem;font-weight:800}
+.sortbar{display:flex;gap:.3rem;align-items:center;font-size:.85rem;white-space:nowrap}
+.sortbar .btn{font-size:.85rem}
+.ys-use{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;margin:.35rem 0 .3rem;align-items:stretch}
+.use{border-radius:.35rem;padding:.25rem .55rem;font-size:.84rem;line-height:1.3}
+.use b{font-size:.92rem}
+.use.risk{background:var(--risk-bg);color:var(--risk);border:.08rem solid #9fb2ef}
+.use.burden{background:var(--burden-bg);color:var(--burden);border:.08rem solid #f0b48f}
+.use.none{background:#fff;border:.08rem dashed var(--line2);color:var(--ink2);display:flex;align-items:center}
+table.ys{width:100%;border-collapse:collapse;font-size:.86rem}
+table.ys th{background:#e4e8ef;font-size:.76rem;padding:.12rem .28rem;border:.06rem solid var(--line);text-align:center;line-height:1.2}
+table.ys th.g-risk{background:var(--risk-bg);color:var(--risk)}
+table.ys th.g-burden{background:var(--burden-bg);color:var(--burden)}
+table.ys th.g-meas{background:#e6f6ee;color:var(--meas)}
+table.ys td{padding:.07rem .3rem;border-bottom:.06rem solid var(--line);white-space:nowrap}
+table.ys tbody tr:nth-child(even) td{background:#f7f9fb}
+table.ys td.num{text-align:right}
+table.ys td.c-risk{background:#f3f6fe !important}
+table.ys td.c-burden{background:#fef6f1 !important}
+table.ys tfoot td{font-weight:800;border-top:.12rem solid var(--ink);padding-top:.12rem}
+.cbar{display:flex;align-items:center;gap:.3rem;justify-content:flex-end}
+.cbar .track{width:6.5rem;height:.7rem;background:#e9edf2;border-radius:.12rem;overflow:hidden}
+.cbar .track i{display:block;height:100%}
+.cbar.risk i{background:var(--risk-bar)}
+.cbar.burden i{background:var(--burden-bar)}
+.cbar span{min-width:3.3rem;text-align:right}
+.rank{font-weight:800}
+.rk-risk{color:var(--risk)}.rk-burden{color:var(--burden)}
+.dim{color:var(--ink3)}
+.flagtxt{color:var(--warn);font-weight:700;font-size:.78rem}
+.ys-notes{margin-top:.3rem}
+
+/* ③ 상황 */
+.sc{display:grid;grid-template-columns:30rem minmax(0,1fr);gap:.8rem;height:100%}
+.sc-out{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.must{background:#fff7e6;border:.12rem solid var(--warn-line);color:var(--warn);border-radius:.4rem;padding:.35rem .6rem;font-size:.92rem;font-weight:700;line-height:1.35}
+.sc-or{font-size:3rem;font-weight:800;line-height:1.05}
+.sc-or .x{font-size:1.6rem;margin-right:.1rem}
+.oddslab{display:inline-block;font-size:.95rem;font-weight:800;color:var(--warn);background:#fff7e6;border:.12rem solid var(--warn-line);border-radius:.3rem;padding:.02rem .4rem;margin-left:.55rem;vertical-align:.55em;letter-spacing:0}
+.conv{font-size:.86rem;font-weight:700;color:var(--ink);margin-top:.2rem}
+.conv .f{font-weight:400;color:var(--ink2);font-size:.74rem}
+.chip{display:inline-block;background:#fff;border:.07rem solid var(--line2);border-radius:.25rem;padding:0 .3rem;margin:.06rem .08rem;font-size:.78rem;white-space:nowrap;line-height:1.4}
+.chip.k-강건{background:#dcfce7;border-color:#4ade80}
+.chip.k-대체로{background:#ecfccb;border-color:#a3e635}
+.chip.k-작음{background:#fef9c3;border-color:#facc15}
+.chip.k-불분명{background:#f1f5f9;border-color:#94a3b8;color:var(--ink2)}
+.chip.k-기준{background:#fff;border-style:dashed}
+#sc-bars svg{width:100%;height:auto;display:block}
+
+/* ④ 근거 */
+.ev{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(0,1fr);gap:.7rem;height:100%}
+.plain{font-size:.76rem;color:var(--ink2);white-space:nowrap}
+.plain b{font-weight:700}
+.sepx{font-size:.76rem;color:var(--ink3);white-space:normal}
+.ev-right{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+table.mx{width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed}
+table.mx th,table.mx td{border:.06rem solid var(--line);padding:.14rem .25rem;vertical-align:top;background:#fff}
+table.mx th{background:#e4e8ef;font-size:.78rem}
+table.mx th.k-강건{background:#dcfce7}table.mx th.k-대체로{background:#ecfccb}table.mx th.k-작음{background:#fef9c3}table.mx th.k-불분명{background:#f1f5f9}
+table.mx td.var{font-weight:700;font-size:.8rem;background:#f4f6f9}
+table.mx td.var small{display:block;font-weight:400;color:var(--ink3);font-size:.7rem}
+table.mx tr.grp td{background:#26354a;color:#fff;font-weight:700;font-size:.78rem;padding:.1rem .35rem}
+.perf{font-size:1rem;font-weight:700;line-height:1.45;margin:.1rem 0 .3rem}
+table.src{width:100%;border-collapse:collapse;font-size:.72rem}
+table.src td,table.src th{border-bottom:.06rem solid var(--line);padding:.06rem .2rem;text-align:left;white-space:nowrap}
+table.src td.sha{font-family:"Noto Sans Mono CJK KR",Consolas,monospace;font-size:.7rem}
+table.src td.path{white-space:normal;word-break:break-all;color:var(--ink2)}
+#selftest-out{display:none}
+.figtab{display:none}
+
+/* 제안서 그림 모드(주소 끝 '&fig'): 글자 크기를 고정하고 결과 영역만 보인다. A4 본문 폭에 넣어도 읽히게 하려는 캡처 전용 배치다. */
+html.fig{font-size:16px}
+html.fig .app{height:auto;display:block}
+html.fig nav.tabs,html.fig footer .meta,html.fig .lk-in{display:none}
+html.fig header{padding:.35rem .8rem}
+html.fig header h1{font-size:1.3rem}
+html.fig .figtab{display:inline;font-size:1rem;font-weight:800;margin-left:.6rem}
+html.fig main{overflow:visible;padding:.5rem .8rem}
+html.fig .tab{height:auto}
+html.fig .lk{grid-template-columns:minmax(0,1fr)}
+html.fig .tag{font-size:.85rem}
+html.fig footer{font-size:.86rem;padding:.35rem .8rem}
+html.fig table.ys{font-size:.92rem}
+html.fig table.ys th{font-size:.85rem}
+html.fig table.ys td.c-note{white-space:normal;min-width:6.5rem}
+html.fig .cbar .track{width:3.6rem}
+html.fig .cbar span{min-width:2.9rem}
+html.fig .ys-facts{font-size:.92rem}
+html.fig .use{font-size:.88rem}
+html.fig .flagtxt{font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>화재 확대 위험 조회<span class="proto">시제품</span><span class="figtab" id="fig-tab"></span></h1>
+      <div class="sub">비슷한 화재, 다른 피해 · 건물 유형별 예방점검 지원 분석 시스템(4단계 결과 조회)</div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="lookup" aria-selected="false">① 건물 유형 조회</button>
+      <button type="button" role="tab" data-tab="yuseong" aria-selected="false">② 유성구 점검 우선순위</button>
+      <button type="button" role="tab" data-tab="scenario" aria-selected="false">③ 화재 상황 보기</button>
+      <button type="button" role="tab" data-tab="evidence" aria-selected="false">④ 근거와 주의</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ① 건물 유형 조회 -->
+    <section class="tab" id="tab-lookup" role="tabpanel">
+      <div class="lk">
+        <div class="panel lk-in">
+          <h2>건물 조건<span class="hint">화재 전에 아는 정보 · 유형 단위</span></h2>
+          <div class="field"><div class="flabel">주거유형<small>층수·구조와 함께만 본다(유형끼리 비교하지 않음)</small></div><div class="seg" id="seg-type"></div></div>
+          <div class="field"><div class="flabel">층수(지상)<small>근거가 있는 세 계단만 쓴다</small></div><div class="seg" id="seg-floor"></div></div>
+          <div class="field"><div class="flabel">구조</div><div class="seg" id="seg-struct"></div></div>
+          <div class="field"><div class="flabel">지하층<small id="base-note"></small></div><div class="seg" id="seg-base"></div></div>
+          <ul class="notes" id="lk-notes"></ul>
+        </div>
+        <div class="lk-out">
+          <div class="sel"><span class="lbl">선택한 유형</span><span id="sel-title"></span></div>
+          <div class="panel hl">
+            <div>
+              <div class="hl-label">화재가 났을 때 번질 확률 <span class="tag model">모형 계산값</span></div>
+              <div class="hl-row"><div class="hl-p" id="res-p"></div><div class="hl-tags" id="res-tags"></div></div>
+              <div class="hl-sub" id="res-model"></div>
+            </div>
+            <div>
+              <div class="hl-label">기준선 대비 <span class="tag model">모형 계산값 ÷ 모형 계산값</span></div>
+              <div class="hl-ratio" id="res-ratio-wrap"><span id="res-ratio"></span><span class="unit">배</span></div>
+              <div class="hl-sub" id="res-base-def"></div>
+            </div>
+            <div class="hl-alert" id="res-alert"></div>
+          </div>
+          <div class="panel gauge"><div id="gauge"></div><div class="legend" id="gauge-legend"></div></div>
+          <div class="cards">
+            <div class="panel card">
+              <h3><span>점수표(현장 점검표 시제품, V1)</span><span class="tag model">모형 계산값</span></h3>
+              <table class="kv" id="score-table"></table>
+              <div class="scres">총점 <b id="sc-total"></b> → 점수표 확률 <b id="sc-p"></b> · 점수표 등급 <span class="grade" id="sc-grade"></span></div>
+              <div class="small" id="sc-note"></div>
+            </div>
+            <div class="panel card">
+              <h3><span>근거 건수(이 조합)</span><span class="tag meas">측정값</span></h3>
+              <table class="kv" id="evid-table"></table>
+              <div id="evid-flag"></div>
+              <div class="small" id="evid-note" style="margin-top:.3rem"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 유성구 점검 우선순위 -->
+    <section class="tab" id="tab-yuseong" role="tabpanel">
+      <div class="ys-head">
+        <div class="ys-facts" id="ys-facts"></div>
+        <div class="sortbar"><span>정렬</span>
+          <button type="button" class="btn" data-sort="cell">칸 순서</button>
+          <button type="button" class="btn" data-sort="risk">건당 위험 순위</button>
+          <button type="button" class="btn" data-sort="burden">부담 순위</button>
+        </div>
+      </div>
+      <div class="ys-use" id="ys-use"></div>
+      <table class="ys" id="ys-table"></table>
+      <div class="small ys-notes" id="ys-notes"></div>
+    </section>
+
+    <!-- ③ 화재 상황 보기 -->
+    <section class="tab" id="tab-scenario" role="tabpanel">
+      <div class="sc">
+        <div class="panel">
+          <h2>화재 상황<span class="hint">화재가 난 뒤에야 아는 정보 · 점검 대상 선정 입력이 아님</span></h2>
+          <div class="field"><div class="flabel">발화요인</div><div class="seg" id="seg-cause"></div></div>
+          <div class="field"><div class="flabel">최초 착화물</div><div class="seg" id="seg-item"></div></div>
+          <div class="field"><div class="flabel">시간대</div><div class="seg" id="seg-time"></div></div>
+          <div class="field"><div class="flabel">계절</div><div class="seg" id="seg-season"></div></div>
+          <button type="button" class="btn" id="sc-reset">기준 상황으로 되돌리기</button>
+        </div>
+        <div class="sc-out">
+          <div class="must" id="sc-must"></div>
+          <div class="panel hl">
+            <div>
+              <div class="hl-label">같은 건물 조건에서 번질 오즈 (기준 상황 대비) <span class="tag model">모형 계산값</span></div>
+              <div class="sc-or"><span class="x">×</span><span id="sc-or"></span><span class="oddslab" id="sc-oddslab">오즈 배수(확률 배수 아님)</span></div>
+              <div class="conv" id="sc-conv"></div>
+              <div class="hl-sub" id="sc-ref"></div>
+            </div>
+            <div class="small" id="sc-how"></div>
+          </div>
+          <div class="panel"><h3>요인별 오즈 배수<span class="hint">가로축은 로그 눈금 · 오른쪽 = 번질 오즈가 큼 · 칩 = 3단계 판정 등급</span></h3><div id="sc-bars"></div></div>
+          <div class="small" id="sc-notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 근거와 주의 -->
+    <section class="tab" id="tab-evidence" role="tabpanel">
+      <div class="ev">
+        <div class="panel">
+          <h2>3단계 최종 요인 목록과 판정 등급 <span class="tag est">3단계 추정값</span><span class="hint">T33 · 조정 후에도 확대와의 연관이 유지되는가 · 칩 = 범주 조정 오즈비(기준 범주 대비)</span></h2>
+          <table class="mx" id="t33-matrix"></table>
+          <div class="small" id="t33-notes" style="margin-top:.3rem"></div>
+        </div>
+        <div class="ev-right">
+          <div class="panel">
+            <h2>4단계 성능 요약 <span class="tag meas">측정값</span></h2>
+            <p class="perf" id="perf-sentence"></p>
+            <div class="small" id="perf-src"></div>
+          </div>
+          <div class="panel">
+            <h2>자료 출처 · 기준일 · SHA-256</h2>
+            <div class="small" id="src-date"></div>
+            <table class="src" id="src-table"></table>
+          </div>
+          <div class="panel">
+            <h2 style="font-size:1rem;margin-bottom:.1rem">한계</h2>
+            <ul class="notes" id="limits" style="font-size:.74rem;margin-top:0"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="fx"><b>■</b>분모는 화재 건수다. 결과는 '화재가 났을 때 번질 가능성'과의 연관이며 원인이 아니다.</span>
+    <span class="fx"><b>■</b>개별 건물이 아니라 유형 단위다.</span>
+    <span class="fx"><b>■</b>지역 기록 관행 차이가 섞일 수 있다.</span>
+    <span class="meta" id="footer-meta"></span>
+  </footer>
+</div>
+<pre id="selftest-out"></pre>
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+(function () {
+'use strict';
+var DATA = JSON.parse(document.getElementById('data').textContent);
+
+/* ---------- 도우미 ---------- */
+function $(s, el) { return (el || document).querySelector(s); }
+function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]; }); }
+function pct1(x) { return (x * 100).toFixed(1) + '%'; }
+function ratioTxt(x) { return x.toFixed(2); }   // 배수는 소수 둘째 자리로 통일(검증 ① 지적 12)
+function intTxt(n) { return Number(n).toLocaleString('ko-KR'); }
+function colIndex(cols) { var o = {}; cols.forEach(function (c, i) { o[c] = i; }); return o; }
+var RATE_MIN_N = 10;   // 관측 확대율은 10건 이상일 때만 적는다(V2b '드묾(학습 10건 미만)'과 같은 경계)
+var SELFTEST = false, FIG = false;   // 자체 시험·제안서 그림 모드에서는 주소(#)를 바꾸지 않는다
+function setHash(h) {
+  if (SELFTEST || FIG || location.hash === h) return;
+  try { history.replaceState(null, '', h); } catch (e) { /* 주소 갱신이 막혀도 화면은 그대로 */ }
+}
+
+/* ---------- V2b 조회표 ---------- */
+var V = DATA.v2b, vi = colIndex(V.cols);
+var COL = {
+  p: '예측확률_최종M1(2023 보정)',
+  trN: '학습(2021–22 전국, 대전 제외) 건수', trK: '학습(2021–22 전국, 대전 제외) 번진 건수',
+  natN: '전국 2021–24(대전 제외) 건수', natK: '전국 2021–24(대전 제외) 번진 건수',
+  djN: '대전 2021–24 건수', djK: '대전 2021–24 번진 건수',
+  ysN: '유성구 2021–24 건수', ysK: '유성구 2021–24 번진 건수',
+  flag: '외삽 표시'
+};
+Object.keys(COL).forEach(function (k) { if (!(COL[k] in vi)) throw new Error('V2b 열 없음: ' + COL[k]); });
+function key4(t, f, s, b) { return [t, f, s, b].join('|'); }
+var IDX = {};
+V.rows.forEach(function (r) { IDX[key4(r[vi['주거유형']], r[vi['층수3']], r[vi['구조군']], r[vi['지하층']])] = r; });
+var CAT = DATA.categories;
+var GRADES = DATA.v1.위험등급;
+function gradeIndex(p) { for (var i = 0; i < GRADES.length; i++) { if (GRADES[i].상한 === null || p < GRADES[i].상한) return i; } return GRADES.length - 1; }
+function scoreProb(total) { var ab = DATA.v1.ab; return 1 / (1 + Math.exp(-(ab.a + ab.b * total))); }
+
+/* 모형–관측 차이 표시 규칙(검증 ① 지적 3): 네 조건을 모두 만족할 때만 표시한다. 관측에 학습 연도가 들어 있어 검정이 아니라 표시 규칙이다.
+   1) 전국 2021–24(대전 제외) 관측 건수 ≥ 최소건수  2) 관측 확대율의 Wilson 구간이 모형 확률을 벗어남
+   3) 관측 오즈 ÷ 모형 오즈 ≥ 오즈비 상한 또는 ≤ 하한  4) |관측 확대율 − 모형 확률| ≥ 최소차이 (3·4 = 3단계 실질 크기 기준) */
+var MR = DATA.misfit_rule;
+function misfitOf(p, n, k) {
+  if (n < MR.최소건수) return {flag: false, n: n, k: k};
+  var z = MR.z, ctr = (k + z * z / 2) / (n + z * z), hw = z * Math.sqrt(k * (n - k) / n + z * z / 4) / (n + z * z);
+  var out = p < ctr - hw || p > ctr + hw;
+  var orr = (n > k ? k / (n - k) : Infinity) / (p / (1 - p)), diff = k / n - p;
+  var big = (orr >= MR.오즈비_상한 || orr <= MR.오즈비_하한) && Math.abs(diff) >= MR.최소차이;
+  return {flag: out && big, wilsonOut: out, big: big, lo: ctr - hw, hi: ctr + hw, or: orr, diff: diff, n: n, k: k};
+}
+function signedPp(d) { return (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + '%p'; }
+
+function computeLookup(t, f, s, b) {
+  var r = IDX[key4(t, f, s, b)];
+  if (!r) return null;
+  function g(k) { return r[vi[COL[k]]]; }
+  var pts = DATA.v1.점수;
+  var sp = {구조군: pts.구조군[s], 층수3: pts.층수3[f], 주거유형: pts.주거유형[t]};
+  var total = sp.구조군 + sp.층수3 + sp.주거유형;
+  var pScore = scoreProb(total);
+  var p = g('p');
+  return {
+    p: p, ratio: p / DATA.baseline.비율, sp: sp, total: total, pScore: pScore, grade: GRADES[gradeIndex(pScore)].등급, gi: gradeIndex(pScore),
+    counts: {학습: [g('trN'), g('trK')], 전국: [g('natN'), g('natK')], 대전: [g('djN'), g('djK')], 유성구: [g('ysN'), g('ysK')]},
+    flag: g('flag'), misfit: misfitOf(p, g('natN'), g('natK'))
+  };
+}
+
+/* 게이지 눈금 끝: 모든 조합의 M1·점수표 확률 최댓값을 0.1 단위로 올림 */
+var GMAX = (function () {
+  var m = 0;
+  V.rows.forEach(function (r) { m = Math.max(m, r[vi[COL.p]]); });
+  DATA.v1.점수별.rows.forEach(function (r) { m = Math.max(m, r[1]); });
+  return Math.ceil(m * 10 - 1e-9) / 10;
+})();
+
+/* ---------- 상태 ---------- */
+var FIELDS = [   // pts: 버튼에 점수표 점수를 적을지. 주거유형 점수는 유형 순위처럼 읽히지 않게 점수표 카드에서만 보인다(검증 ① 지적 7).
+  {id: 'type', cat: '주거유형', pts: null},
+  {id: 'floor', cat: '층수3', pts: '층수3'},
+  {id: 'struct', cat: '구조군', pts: '구조군'},
+  {id: 'base', cat: '지하층', pts: null}
+];
+var state = (function () {   // 처음 화면: 전국 2021–24 화재가 가장 많은 유형(지하층 '모름' = 유형 전체)
+  var best = null;
+  V.rows.forEach(function (r) {
+    if (r[vi['지하층']] !== '모름') return;
+    if (!best || r[vi[COL.natN]] > best[vi[COL.natN]]) best = r;
+  });
+  return {type: best[vi['주거유형']], floor: best[vi['층수3']], struct: best[vi['구조군']], base: best[vi['지하층']]};
+})();
+
+/* ---------- ① 조회 ---------- */
+function buildInputs() {
+  FIELDS.forEach(function (F) {
+    var box = $('#seg-' + F.id);
+    box.innerHTML = CAT[F.cat].map(function (v, i) {
+      var pt = F.pts ? DATA.v1.점수[F.pts][v] : null;
+      return '<button type="button" data-field="' + F.id + '" data-idx="' + i + '" aria-pressed="false">' + esc(v) +
+        (pt === null ? '' : '<span class="pt">' + pt + '점</span>') + '</button>';
+    }).join('');
+  });
+  $('#tab-lookup').addEventListener('click', function (e) {
+    var bt = e.target.closest('button[data-field]');
+    if (!bt) return;
+    var F = FIELDS.filter(function (x) { return x.id === bt.getAttribute('data-field'); })[0];
+    state[F.id] = CAT[F.cat][+bt.getAttribute('data-idx')];
+    renderLookup();
+  });
+  var L = DATA.labels;
+  $('#lk-notes').innerHTML = [
+    '선택지는 4단계 화면용 자료(V2b)에 있는 범주로만 제한한다.',
+    '층수·구조 버튼의 점수는 점수표(V1) 점수다(1점 = ' + esc(DATA.v1['1점']) + '). 주거유형 점수는 점수표 카드에서 보정 항으로만 보인다.',
+    '2~5층·6층 이상과 지하층 \'모름\'의 확률은 ' + esc(V.가중기준) + '로 세부 구간(층수 9구간, 지하층 없음·있음·미상) 확률을 가중 평균한 값이다. 지하층 \'미상\'(조사서 빈칸)은 기록 대리 범주라 선택지에서 뺐다.',
+    '주거유형 \'기타\' = ' + esc(L.기타) + '.',
+    '\'모형과 관측이 다름\'은 전국 2021–24 관측 ' + MR.최소건수 + '건 이상, 관측 ' + Math.round(MR.신뢰수준 * 100) + '% 구간이 모형 확률을 벗어나고 3단계 실질 크기 기준(오즈비 ≥' +
+      MR.오즈비_상한.toFixed(2) + ' 또는 ≤' + MR.오즈비_하한.toFixed(2) + ', 차이 ≥' + Math.round(MR.최소차이 * 100) + '%p)을 넘을 때만 붙는다(관측에 학습 연도 포함, 검정이 아닌 표시 규칙).'
+  ].map(function (s) { return '<li>' + s + '</li>'; }).join('');
+}
+
+function gaugeSVG(p, ps, base) {
+  var W = 1000, L = 34, R = 966;
+  function x(v) { return L + (R - L) * Math.max(0, Math.min(v, GMAX)) / GMAX; }
+  function cx(v, pad) { return Math.max(L + pad, Math.min(R - pad, x(v))); }
+  var s = '<svg viewBox="0 0 ' + W + ' 122" role="img" aria-label="확률 위치">';
+  GRADES.forEach(function (g, i) {
+    var x0 = x(g.하한), x1 = x(g.상한 === null ? GMAX : g.상한);
+    s += '<rect x="' + x0 + '" y="40" width="' + (x1 - x0) + '" height="32" fill="var(--b' + i + ')"/>';
+    s += '<text x="' + (x0 + x1) / 2 + '" y="62" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2937">' + esc(g.등급) + '</text>';
+  });
+  s += '<rect x="' + L + '" y="40" width="' + (R - L) + '" height="32" fill="none" stroke="#475569" stroke-width="1.5"/>';
+  var ticks = [0];
+  GRADES.forEach(function (g) { if (g.상한 !== null) ticks.push(g.상한); });
+  ticks.push(GMAX);
+  ticks.forEach(function (t) {
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="72" y2="79" stroke="#475569" stroke-width="2"/>';
+    s += '<text x="' + x(t) + '" y="117" text-anchor="middle" font-size="17" fill="#334155">' + Math.round(t * 100) + '%</text>';
+  });
+  var xb = x(base);
+  s += '<line x1="' + xb + '" x2="' + xb + '" y1="32" y2="80" stroke="#0b1220" stroke-width="3" stroke-dasharray="7 5"/>';
+  var xs = x(ps);
+  s += '<path d="M' + (xs - 10) + ' 90 L' + (xs + 10) + ' 90 L' + xs + ' 74 Z" fill="var(--accent)"/>';
+  var right = xs > 760;
+  s += '<text x="' + (right ? xs - 15 : xs + 15) + '" y="93" text-anchor="' + (right ? 'end' : 'start') + '" font-size="19" font-weight="700" fill="var(--accent)">점수표 ' + pct1(ps) + '</text>';
+  var xp = x(p);
+  s += '<path d="M' + (xp - 13) + ' 23 L' + (xp + 13) + ' 23 L' + xp + ' 40 Z" fill="#0b1220"/>';
+  s += '<text x="' + cx(p, 70) + '" y="19" text-anchor="middle" font-size="21" font-weight="800" fill="#0b1220">M1 ' + pct1(p) + '</text>';
+  return s + '</svg>';
+}
+
+function rateCell(n, k) { return n >= RATE_MIN_N ? pct1(k / n) : '–'; }
+
+function renderLookup() {
+  FIELDS.forEach(function (F) {
+    $$('#seg-' + F.id + ' button').forEach(function (b) {
+      b.setAttribute('aria-pressed', CAT[F.cat][+b.getAttribute('data-idx')] === state[F.id] ? 'true' : 'false');
+    });
+  });
+  var R = computeLookup(state.type, state.floor, state.struct, state.base);
+  var c = R.counts;
+  $('#sel-title').textContent = state.type + ' · ' + state.floor + ' · ' + state.struct + ' · 지하층 ' + state.base;
+  $('#res-p').textContent = pct1(R.p);
+  $('#res-ratio').textContent = ratioTxt(R.ratio);
+  // 외삽·드묾이면 헤드라인 숫자를 흐리게 하고 옆에 주황 꼬리표를 단다(검증 ① 지적 2)
+  var weak = !!R.flag, ext = weak && R.flag.indexOf('외삽') >= 0;
+  $('#res-p').classList.toggle('dimnum', weak);
+  $('#res-ratio-wrap').classList.toggle('dimnum', weak);
+  var tags = [], alerts = [];
+  if (weak) {
+    tags.push('<span class="tag warnt" id="tag-flag">' + (ext
+      ? '외삽: 학습 0건, 전국 화재 ' + intTxt(c.전국[0]) + '건'
+      : '드묾: 학습 ' + intTxt(c.학습[0]) + '건') + '</span>');
+    alerts.push('<div class="warn" id="alert-flag">' + (ext
+      ? '외삽 값: 학습 자료(2021–22)에 이 조합이 한 건도 없어 변수별 효과를 더해 만든 값이다. 근거가 약하므로 참고로만 본다.'
+      : '드문 조합: 학습 자료(2021–22)에 ' + intTxt(c.학습[0]) + '건뿐이라 주로 변수별 효과를 더해 만든 값이다. 참고로만 본다.') + '</div>');
+  }
+  // 모형–관측 차이 표시(검증 ① 지적 3): 관측 확대율과 건수를 함께 적는다
+  if (R.misfit.flag) {
+    tags.push('<span class="tag misfit" id="tag-misfit">모형과 관측이 다름: 관측 ' + pct1(R.misfit.k / R.misfit.n) + '(' + intTxt(R.misfit.k) + '/' + intTxt(R.misfit.n) + '건)</span>');
+    alerts.push('<div class="mis" id="alert-misfit">전국 2021–24 관측 확대율의 95% 구간(' + pct1(R.misfit.lo) + '~' + pct1(R.misfit.hi) + ')이 모형 확률 ' + pct1(R.p) +
+      '를 벗어나고 차이도 3단계 실질 크기 기준을 넘는다(관측/모형 오즈비 ' + R.misfit.or.toFixed(2) + ', 차이 ' + signedPp(R.misfit.diff) +
+      '). 변수별 효과를 더한 모형이 이 조합을 잘 맞추지 못할 수 있다(검정이 아닌 표시 규칙).</div>');
+  }
+  $('#res-tags').innerHTML = tags.join('');
+  $('#res-alert').innerHTML = alerts.join('');
+  $('#gauge').innerHTML = gaugeSVG(R.p, R.pScore, DATA.baseline.비율);
+  $('#score-table').innerHTML =
+    '<tr><th>항목</th><th>선택</th><th class="num">점수</th></tr>' +
+    '<tr><td>구조</td><td>' + esc(state.struct) + '</td><td class="num b" id="sc-s">' + R.sp.구조군 + '점</td></tr>' +
+    '<tr><td>층수</td><td>' + esc(state.floor) + '</td><td class="num b" id="sc-f">' + R.sp.층수3 + '점</td></tr>' +
+    '<tr><td>주거유형(보정 항)</td><td>' + esc(state.type) + '</td><td class="num b" id="sc-t">' + R.sp.주거유형 + '점</td></tr>';
+  $('#sc-total').textContent = R.total + '점';
+  $('#sc-p').textContent = pct1(R.pScore);
+  var gEl = $('#sc-grade');
+  gEl.textContent = R.grade;
+  gEl.className = 'grade g' + R.gi;
+  $('#evid-table').innerHTML =
+    '<tr><th>구분</th><th class="num">화재</th><th class="num">번진</th><th class="num">관측 확대율</th></tr>' +
+    [['학습 2021–22(전국, 대전 제외)', c.학습, 'ev-tr'], ['전국 2021–24(대전 제외)', c.전국, 'ev-nat'], ['대전 2021–24', c.대전, 'ev-dj'], ['유성구 2021–24', c.유성구, 'ev-ys']]
+      .map(function (a) {
+        return '<tr id="' + a[2] + '"><td>' + a[0] + '</td><td class="num">' + intTxt(a[1][0]) + '</td><td class="num">' + intTxt(a[1][1]) +
+          '</td><td class="num">' + rateCell(a[1][0], a[1][1]) + '</td></tr>';
+      }).join('');
+  var fl = $('#evid-flag');   // 자세한 경고는 헤드라인 아래에 있으므로 여기서는 한 줄로 적는다
+  if (R.flag) {
+    fl.innerHTML = '<div class="warn" id="flag-text"><b>주의 · ' + esc(R.flag) + '</b> (위 경고 참고)</div>';
+  } else {
+    fl.innerHTML = '<div class="okbox" id="flag-text">학습 자료(2021–22)에 이 조합이 ' + intTxt(c.학습[0]) + '건 있다(외삽·드묾 표시 없음).</div>';
+  }
+  var en = ['관측 확대율은 ' + RATE_MIN_N + '건 이상일 때만 적는다.'];
+  if (state.base === '모름') en.push('\'모름\' 건수 = 지하층 기록과 관계없이 이 유형 전체(없음·있음·미상).');
+  en.push('모형은 변수별 효과를 더한 값(상호작용 없음)이다.');
+  $('#evid-note').textContent = en.join(' ');
+  // 주소에 현재 선택을 남긴다(새로 고쳐도 같은 화면)
+  setHash('#lookup=' + FIELDS.map(function (F) { return CAT[F.cat].indexOf(state[F.id]); }).join(','));
+}
+
+function initLookupStatic() {
+  var B = DATA.baseline;
+  $('#res-model').textContent = '최종 M1(' + DATA.m1.모형 + ', 로지스틱 탄력망) · ' + DATA.m1.학습자료 + ' 학습 · 2023 검증 연도 Platt 보정 · 유형 단위 값';
+  $('#res-base-def').textContent = '기준선 = 전국(대전 제외) 2021–24 주거화재 ' + intTxt(B.화재) + '건의 M1 예측 확률 평균 ' + pct1(B.비율) +
+    '(같은 모형·같은 보정, 모형 계산값). 참고: 같은 화재의 관측 확대율 ' + pct1(B.관측.비율) + '(번진 ' + intTxt(B.관측.번진) + ' / ' + intTxt(B.관측.화재) + '건, 측정값)';
+  $('#res-base-def').title = B.정의 + '. ' + B.출처;
+  var gb = T33G['지하층|있음'];
+  if (!gb) throw new Error('T33에 지하층 있음 행이 없다');
+  $('#base-note').textContent = '점수표에 없음 · 지하층은 예측에만 쓰고 요인으로 제시하지 않는다(3단계 \'' + gb.g + '\', OR ' + gb.or.toFixed(2) + '). 없음·있음 차이를 요인 효과로 읽지 않는다.';
+  var G = GRADES.map(function (g) {
+    return g.등급 + ' ' + (g.상한 === null ? '≥' + Math.round(g.하한 * 100) + '%' : (g.하한 === 0 ? '<' + Math.round(g.상한 * 100) + '%' : Math.round(g.하한 * 100) + '~' + Math.round(g.상한 * 100) + '%'));
+  }).join(' · ');
+  $('#gauge-legend').innerHTML =
+    '<span>▼ M1 확률(이 유형)</span><span style="color:var(--accent)">▲ 점수표 확률</span>' +
+    '<span>┆ 기준선 ' + pct1(B.비율) + '(전국 평균 예측)</span><span>바탕 = 점수표 위험 등급 구간: ' + esc(G) + '</span>';
+  $('#sc-note').textContent = '점수표는 구조·층수·주거유형 세 변수의 정수 점수(1점 = ' + DATA.v1['1점'] + ')로, 지하층과 층수 세부 구간을 쓰지 않고 반올림했다. 그래서 위 M1 확률과 다를 수 있다. 총점 → 확률: ' + DATA.v1.식 + '(2023 보정).';
+}
+
+/* ---------- ② 유성구 ---------- */
+var Y = DATA.v4, yi = colIndex(Y.cols);
+var YC = {
+  struct: '구조군', floor: '층수3', type: '주거유형', n: '유성구 화재(2021–2024)', k: '관측 번진 화재',
+  mp: '평균 예측 확대 확률(전국 M1, 2023 보정)', rr: '건당 위험 순위(평균 예측 확률)', E: '기대 확대 건수(전국 기준)',
+  br: '부담 순위(기대 확대 건수)', r5: '순위 5%', r95: '순위 95%', small: '작은 반복 화재 행(순서보정·동일내용)',
+  Ex: '기대 확대 건수(작은 반복 제외, 참고)', Edj: '기대 확대 건수(대전 보정, 참고·표본 안 값)', note: '비고'
+};
+Object.keys(YC).forEach(function (k) { if (!(YC[k] in yi)) throw new Error('V4 열 없음: ' + YC[k]); });
+function yv(r, k) { return r[yi[YC[k]]]; }
+function cellName(r) { var t = yv(r, 'type'); return yv(r, 'struct') + ' · ' + yv(r, 'floor') + ' · ' + (t === '기타' ? '기타 주거' : t); }
+var ysSort = 'cell';   // 처음 정렬은 '칸 순서'(어느 순위도 기본으로 두지 않음)
+
+function ysTotals() {
+  var o = {n: 0, k: 0, E: 0, Ex: 0, Edj: 0, small: 0};
+  Y.rows.forEach(function (r) { o.n += yv(r, 'n'); o.k += yv(r, 'k'); o.E += yv(r, 'E'); o.Ex += yv(r, 'Ex'); o.Edj += yv(r, 'Edj'); o.small += yv(r, 'small'); });
+  return o;
+}
+
+function renderYuseong() {
+  $$('.sortbar .btn').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sort') === ysSort ? 'true' : 'false'); });
+  var rows = Y.rows.slice();
+  if (ysSort === 'risk') rows.sort(function (a, b) { return yv(a, 'rr') - yv(b, 'rr') || yv(a, 'br') - yv(b, 'br'); });
+  else if (ysSort === 'burden') rows.sort(function (a, b) { return yv(a, 'br') - yv(b, 'br'); });
+  else {
+    var o = function (r) { return [CAT.구조군.indexOf(yv(r, 'struct')), CAT.층수3.indexOf(yv(r, 'floor')), CAT.주거유형.indexOf(yv(r, 'type'))]; };
+    rows.sort(function (a, b) { var x = o(a), y = o(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  }
+  var maxP = 0, maxE = 0;
+  Y.rows.forEach(function (r) { maxP = Math.max(maxP, yv(r, 'mp')); maxE = Math.max(maxE, yv(r, 'E')); });
+  var T = ysTotals();
+  var head =
+    '<thead><tr><th rowspan="2" style="text-align:left">칸(구조 · 층수 · 주거유형)</th>' +
+    '<th colspan="2" class="g-meas">유성구 기록 2021–24 <span class="tag meas">측정값</span></th>' +
+    '<th colspan="2" class="g-risk">건당 위험 → 점검 대상에 넣을 유형 <span class="tag model">모형 계산값</span></th>' +
+    '<th colspan="2" class="g-burden">부담 → 점검 분량을 많이 둘 곳 <span class="tag model">모형 계산값</span></th>' +
+    '<th rowspan="2">작은 반복 화재<br>건수 <span class="tag meas">측정값</span><br>(E 중 몫) <span class="tag model">모형 계산값</span></th><th rowspan="2">비고</th></tr>' +
+    '<tr><th>화재</th><th>번진 (관측 확대율)</th><th class="g-risk">평균 예측 확률</th><th class="g-risk">순위</th>' +
+    '<th class="g-burden">기대 확대 건수 E</th><th class="g-burden">순위 (흔들림 5~95%)</th></tr></thead>';
+  var body = rows.map(function (r) {
+    var n = yv(r, 'n'), k = yv(r, 'k'), sm = yv(r, 'small');
+    var share = yv(r, 'E') - yv(r, 'Ex');
+    return '<tr data-cell="' + esc(cellName(r)) + '">' +
+      '<td class="c-name">' + esc(cellName(r)) + '</td>' +
+      '<td class="num c-n">' + intTxt(n) + '</td>' +
+      '<td class="num c-k">' + intTxt(k) + (n >= RATE_MIN_N ? ' <span class="dim">(' + pct1(k / n) + ')</span>' : '') + '</td>' +
+      '<td class="num c-risk c-mp"><div class="cbar risk"><div class="track"><i style="width:' + (100 * yv(r, 'mp') / maxP).toFixed(1) + '%"></i></div><span>' + pct1(yv(r, 'mp')) + '</span></div></td>' +
+      '<td class="num c-risk c-rr"><span class="rank rk-risk">' + yv(r, 'rr') + '위</span></td>' +
+      '<td class="num c-burden c-E"><div class="cbar burden"><div class="track"><i style="width:' + (100 * yv(r, 'E') / maxE).toFixed(1) + '%"></i></div><span>' + yv(r, 'E').toFixed(1) + '</span></div></td>' +
+      '<td class="num c-burden c-br"><span class="rank rk-burden">' + yv(r, 'br') + '위</span> <span class="dim">(' + yv(r, 'r5') + '~' + yv(r, 'r95') + ')</span></td>' +
+      '<td class="num c-small">' + (sm > 0 ? intTxt(sm) + ' <span class="dim">(' + share.toFixed(1) + ')</span>' : '<span class="dim">0</span>') + '</td>' +
+      '<td class="c-note">' + (yv(r, 'note') ? '<span class="flagtxt">' + esc(yv(r, 'note')) + '</span>' : '') + '</td></tr>';
+  }).join('');
+  var foot = '<tfoot><tr id="ys-total"><td>합계 (' + Y.rows.length + '칸)</td><td class="num">' + intTxt(T.n) + '</td><td class="num">' + intTxt(T.k) +
+    '</td><td></td><td></td><td class="num">' + T.E.toFixed(1) + '</td><td></td><td class="num">' + intTxt(T.small) + ' <span class="dim">(' + (T.E - T.Ex).toFixed(1) + ')</span></td><td></td></tr></tfoot>';
+  $('#ys-table').innerHTML = head + '<tbody>' + body + '</tbody>' + foot;
+  setHash('#yuseong=' + ysSort);
+}
+
+function initYuseongStatic() {
+  var T = ysTotals();
+  $('#ys-facts').innerHTML =
+    '<div class="big">유성구 화재 2021–2024: ' + intTxt(T.n) + '건(번진 ' + intTxt(T.k) + '건) · 건물 유형 칸 ' + Y.rows.length + '개</div>' +
+    '<div>기대 확대 건수 E 합 <b>' + T.E.toFixed(1) + '건</b>(전국 모형 기준, 모형 계산값) · 관측 번진 <b>' + intTxt(T.k) + '건</b>(측정값) · 대전 보정 E ' + T.Edj.toFixed(1) + '건(참고, 표본 안 값)</div>' +
+    '<div>→ 유성구는 확대로 기록된 비율이 전국 기대보다 낮다. 실제 위험 차이인지 기록 차이인지 이 자료로 가를 수 없다.</div>';
+  $('#ys-use').innerHTML =
+    '<div class="use risk"><b>건당 위험 순위 → 점검 대상에 넣을 유형</b><br>화재 1건이 번질 가능성(칸 안 화재의 평균 예측 확률) 순서. 구조·층수가 좌우한다.</div>' +
+    '<div class="use burden"><b>부담 순위 → 점검 분량을 많이 둘 곳</b><br>기대 확대 건수 E(= 칸 안 화재의 예측 확률 합) 순서. 화재 빈도가 좌우한다.</div>' +
+    '<div class="use none">두 순위는 쓰임이 다르다.<br>어느 한쪽이 기본이 아니다.</div>';
+  $('#ys-notes').innerHTML =
+    esc(Y.주의) + ' 칸별 관측 확대율은 참고로만 보며 ' + RATE_MIN_N + '건 미만 칸은 비율을 적지 않는다. ' +
+    '흔들림 = 칸별 화재 수를 포아송으로 다시 뽑았을 때 부담 순위의 5~95% 범위. 작은 반복 화재 = 순서보정·동일내용 행(2024년 원천에 많음). ' +
+    '출처: 4단계 V4_유성구_유형별_우선순위.csv(노트북 07). 건축물대장(건물 수)은 쓰지 않았다.';
+}
+
+/* ---------- ③ 화재 상황(M2) ---------- */
+var M2 = DATA.m2;
+var SFIELDS = [
+  {id: 'cause', v: '발화요인'}, {id: 'item', v: '착화물'}, {id: 'time', v: '시간대'}, {id: 'season', v: '계절'}
+];
+var sstate = {};
+function resetScenario() { SFIELDS.forEach(function (F) { sstate[F.id] = M2.기준범주[F.v]; }); }
+resetScenario();
+var PLATT_B = M2['확률보정(2023 검증 연도 Platt)'].b;
+function scenarioCompute(sel) {
+  // 같은 건물 조건에서 기준 상황 대비 오즈 배수: exp(b × Σ(계수[선택] − 계수[기준])). 기준 범주 계수는 0이다.
+  var parts = SFIELDS.map(function (F) {
+    var c = M2.계수[F.v][sel[F.id]] - M2.계수[F.v][M2.기준범주[F.v]];
+    return {v: F.v, cat: sel[F.id], dz: c, or: Math.exp(PLATT_B * c)};
+  });
+  var dz = parts.reduce(function (a, p) { return a + p.dz; }, 0);
+  return {parts: parts, dz: dz, or: Math.exp(PLATT_B * dz)};
+}
+var T33G = {};   // 3단계 판정 등급 (변수|범주 → 등급, OR)
+(function () {
+  var ti = colIndex(DATA.t33.cols);
+  DATA.t33.rows.forEach(function (r) { T33G[r[ti['변수']] + '|' + r[ti['범주']]] = {g: r[ti['등급']], or: r[ti['OR']], ref: r[ti['기준']]}; });
+})();
+function gradeKey(g) { if (g.indexOf('강건') === 0) return '강건'; if (g.indexOf('대체로') === 0) return '대체로'; if (g.indexOf('작음') === 0) return '작음'; if (g.indexOf('불분명') === 0) return '불분명'; return '기준'; }
+
+function buildScenarioInputs() {
+  SFIELDS.forEach(function (F) {
+    $('#seg-' + F.id).innerHTML = M2.범주[F.v].map(function (v, i) {
+      return '<button type="button" data-sfield="' + F.id + '" data-idx="' + i + '" aria-pressed="false">' + esc(v) + '</button>';
+    }).join('');
+  });
+  $('#tab-scenario').addEventListener('click', function (e) {
+    var bt = e.target.closest('button[data-sfield]');
+    if (bt) {
+      var F = SFIELDS.filter(function (x) { return x.id === bt.getAttribute('data-sfield'); })[0];
+      sstate[F.id] = M2.범주[F.v][+bt.getAttribute('data-idx')];
+      renderScenario();
+    }
+  });
+  $('#sc-reset').addEventListener('click', function () { resetScenario(); renderScenario(); });
+  $('#sc-must').innerHTML = '같은 건물 조건에서의 연관이며, 원인을 바꾸면 위험이 준다는 뜻이 아니다.<br>M2는 원인·착화물을 아는 화재(D_main)로 학습했다. <span style="font-weight:400">학습 자료: ' + esc(M2.학습자료) + '</span>';
+  $('#sc-ref').textContent = '기준 상황 = ' + SFIELDS.map(function (F) { return F.v + ' ' + M2.기준범주[F.v]; }).join(' · ') + ' (M2 기준 범주)';
+  $('#sc-how').innerHTML = '오즈 배수 = exp(b × 계수 합의 차이). 계수는 M2 로지스틱(' + esc(M2.모형) + ', 탄력망 벌점) 값이고 b = ' + PLATT_B.toFixed(3) +
+    '는 2023 검증 연도 Platt 보정 기울기다. 건물 항(주거유형·층수·구조·지하층)은 두 상황에서 같아 지워진다. 그래서 건물을 고르지 않는다.';
+  $('#sc-notes').innerHTML = '오즈 배수는 확률 배수가 아니다(확률이 클수록 확률은 오즈보다 덜 늘어난다). ' +
+    '시나리오 이해·홍보용이며 점검 대상 선정 입력이 아니다. ' +
+    '예측 모형이라 3단계(연도·시도 보정)와 크기가 다르고, 일부 범주(예: 착화물 \'기타\')는 방향도 다르다. 요인의 크기와 판정은 3단계 값을 따른다(④ 근거와 주의). ' +
+    '출처: 4단계 V3_M2_로지스틱계수.json.';
+}
+
+/* 같은 변수 안에서 계수가 정확히 같은 범주(벌점으로 같은 값으로 줄어 모형이 따로 구분하지 않음, 검증 ① 지적 8) */
+function tiedWith(v, cat) {
+  var cf = M2.계수[v][cat];
+  return M2.범주[v].filter(function (c) { return c !== cat && M2.계수[v][c] === cf; });
+}
+/* 환산 예(일반식, 자료 아님): 기준 상황 확률 p인 건물이 오즈 배수 OR인 상황이면 p' = OR·p / (1 − p + OR·p).
+   예로 드는 기준 확률은 점수표 위험 등급 경계값(V1)을 쓴다. */
+var CONV_BASE = GRADES.filter(function (g) { return g.상한 !== null; }).map(function (g) { return g.상한; });
+function convProb(orv, p) { return orv * p / (1 - p + orv * p); }
+
+function barsSVG(res) {
+  var rows = res.parts.concat([{v: '합계', cat: '선택한 상황 전체', or: res.or, total: true}]);
+  var lo = 0, hi = 0;   // 축 범위: 가능한 모든 상황 조합의 최소·최대 로그 오즈 배수
+  SFIELDS.forEach(function (F) {
+    var vals = M2.범주[F.v].map(function (c) { return PLATT_B * (M2.계수[F.v][c] - M2.계수[F.v][M2.기준범주[F.v]]); });
+    lo += Math.min.apply(null, vals.concat([0])); hi += Math.max.apply(null, vals.concat([0]));
+  });
+  var LO = Math.floor(lo / Math.LN2), HI = Math.ceil(hi / Math.LN2);   // 2의 거듭제곱 눈금
+  var W = 1000, X0 = 330, X1 = 905, rowH = 40, top = 6, H = top + rowH * rows.length + 30;
+  function x(orv) { return X0 + (X1 - X0) * (Math.log(orv) / Math.LN2 - LO) / (HI - LO); }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="요인별 오즈 배수">';
+  for (var e = LO; e <= HI; e++) {
+    var xv = x(Math.pow(2, e));
+    s += '<line x1="' + xv + '" x2="' + xv + '" y1="' + top + '" y2="' + (H - 30) + '" stroke="' + (e === 0 ? '#0b1220' : '#cbd5e1') + '" stroke-width="' + (e === 0 ? 2.5 : 1.2) + '"/>';
+    s += '<text x="' + xv + '" y="' + (H - 10) + '" text-anchor="middle" font-size="17" fill="#334155">×' + (e >= 0 ? Math.pow(2, e) : '1/' + Math.pow(2, -e)) + '</text>';
+  }
+  rows.forEach(function (p, i) {
+    var y = top + i * rowH, xa = x(1), xb = x(p.or);
+    var col = p.or >= 1 ? '#b45309' : '#0f766e';
+    if (p.total) s += '<line x1="20" x2="' + (W - 20) + '" y1="' + (y + 2) + '" y2="' + (y + 2) + '" stroke="#0b1220" stroke-width="1.5"/>';
+    s += '<text x="20" y="' + (y + 18) + '" font-size="18" font-weight="700" fill="#0b1220">' + esc(p.v) + '</text>';
+    s += '<text x="20" y="' + (y + 36) + '" font-size="16" fill="#26354a">' + esc(p.cat) + (!p.total && tiedWith(p.v, p.cat).length ? ' *' : '') + '</text>';
+    s += '<rect x="' + Math.min(xa, xb) + '" y="' + (y + 10) + '" width="' + Math.max(2, Math.abs(xb - xa)) + '" height="21" fill="' + (p.total ? '#0b1220' : col) + '" rx="3"/>';
+    s += '<text x="' + (W - 12) + '" y="' + (y + 27) + '" text-anchor="end" font-size="20" font-weight="800" fill="#0b1220">×' + p.or.toFixed(2) + '</text>';
+  });
+  return s + '</svg>';
+}
+
+function renderScenario() {
+  SFIELDS.forEach(function (F) {
+    $$('#seg-' + F.id + ' button').forEach(function (b) {
+      b.setAttribute('aria-pressed', M2.범주[F.v][+b.getAttribute('data-idx')] === sstate[F.id] ? 'true' : 'false');
+    });
+  });
+  var res = scenarioCompute(sstate);
+  $('#sc-or').textContent = res.or.toFixed(2);
+  $('#sc-conv').innerHTML = '기준 상황에서 번질 확률이 ' + CONV_BASE.map(function (p) { return Math.round(p * 100) + '%'; }).join(' / ') +
+    '인 건물이라면 이 상황에서는 <span id="sc-conv-val">' + CONV_BASE.map(function (p) { return pct1(convProb(res.or, p)); }).join(' / ') + '</span>' +
+    '<br><span class="f">일반식 p′ = OR·p / (1 − p + OR·p)로 환산한 예(자료 아님, 예시 확률 = 점수표 등급 경계값). M2의 건물별 확률은 만들지 않는다.</span>';
+  var chips = res.parts.map(function (p) {
+    var g = T33G[p.v + '|' + p.cat];
+    if (!g) return '<span class="chip k-기준">' + esc(p.v) + ' ' + esc(p.cat) + ': 기준 범주</span>';
+    var cav = p.v === '계절' ? ' (기상 미조정)' : (p.v === '시간대' && p.cat === '0~5시' ? ' (경계 사례)' : '');   // 검증 ① 지적 9
+    return '<span class="chip k-' + gradeKey(g.g) + '">' + esc(p.v) + ' ' + esc(p.cat) + ': 3단계 ' + esc(g.g) + esc(cav) + '</span>';
+  }).join(' ');
+  var ties = res.parts.filter(function (p) { return tiedWith(p.v, p.cat).length; }).map(function (p) {
+    return esc(p.v) + ' ' + esc([p.cat].concat(tiedWith(p.v, p.cat)).join('·'));
+  });
+  $('#sc-bars').innerHTML = barsSVG(res) + '<div style="margin-top:.2rem">' + chips + '</div>' +
+    (ties.length ? '<div class="small" id="sc-ties" style="margin-top:.1rem">* 모형이 구분하지 않는 범주(벌점으로 같은 계수): ' + ties.join(' / ') + '</div>' : '');
+  setHash('#scenario=' + SFIELDS.map(function (F) { return M2.범주[F.v].indexOf(sstate[F.id]); }).join(','));
+}
+
+/* ---------- ④ 근거 ---------- */
+function renderEvidence() {
+  var ti = colIndex(DATA.t33.cols);
+  var rows = DATA.t33.rows;
+  var VARS = [
+    {grp: 'P', v: '구조군', name: '구조'}, {grp: 'P', v: '층수군', name: '층수'}, {grp: 'P', v: '지하층', name: '지하층'},
+    {grp: 'P', v: '주거유형', name: '주거유형'},
+    {grp: 'S', v: '발화요인', name: '발화요인'}, {grp: 'S', v: '착화물', name: '착화물'}, {grp: 'S', v: '시간대', name: '시간대'}, {grp: 'S', v: '계절', name: '계절'}
+  ];
+  var KEYS = [['강건', '강건'], ['대체로', '대체로 유지'], ['작음', '작음'], ['불분명', '불분명']];
+  var seen = {};
+  rows.forEach(function (r) { seen[r[ti['변수']]] = (seen[r[ti['변수']]] || 0) + 1; });
+  var used = 0;
+  var h = '<colgroup><col style="width:11%"><col style="width:33%"><col style="width:17%"><col style="width:14%"><col style="width:25%"></colgroup>' +
+    '<tr><th>변수(기준 범주)</th>' + KEYS.map(function (k) { return '<th class="k-' + k[0] + '">' + k[1] + '</th>'; }).join('') + '</tr>';
+  var lastGrp = null;
+  VARS.forEach(function (V2) {
+    if (V2.grp !== lastGrp) {
+      lastGrp = V2.grp;
+      h += '<tr class="grp"><td colspan="5">' + (V2.grp === 'P'
+        ? 'P · 건물 정보(화재 전에 앎) → 점검 대상 선정에 쓰는 정보 · 판정 모형 M1'
+        : 'S · 화재 상황(화재 뒤에 앎) → 홍보·대응의 참고, 점검 대상 선정 입력 아님 · 판정 모형 M2(같은 건물 조건)') + '</td></tr>';
+    }
+    var rs = rows.filter(function (r) { return r[ti['변수']] === V2.v; });
+    if (!rs.length) throw new Error('T33에 변수 없음: ' + V2.v);
+    used += rs.length;
+    var ref = rs[0][ti['기준']];
+    h += '<tr data-var="' + esc(V2.v) + '"><td class="var">' + esc(V2.name) + '<small>기준: ' + esc(ref) + '</small></td>';
+    if (V2.v === '주거유형') {
+      var gg = rs.map(function (r) { return r[ti['등급']]; });
+      if (!gg.every(function (g) { return g.indexOf('층수와 분리 불가') === 0; })) throw new Error('주거유형 판정이 예상과 다르다');
+      h += '<td colspan="4">층수와 분리 불가: 전체 오즈비로 판정하지 않고 같은 층수 구간 안 비교(3단계 T33b)로만 결론을 낸다. 그래서 이 화면은 주거유형을 층수·구조와 함께만 보인다.</td></tr>';
+      return;
+    }
+    rs.forEach(function (r) {   // 네 열 밖의 등급이면 화면에서 빠지므로 멈춘다(검증 ① 지적 15)
+      if (gradeKey(r[ti['등급']]) === '기준') throw new Error('T33 등급을 화면 열에 넣을 수 없다: ' + r[ti['변수']] + ' ' + r[ti['범주']] + ' ' + r[ti['등급']]);
+    });
+    KEYS.forEach(function (k) {
+      var cs = rs.filter(function (r) { return gradeKey(r[ti['등급']]) === k[0]; });
+      cs.sort(function (a, b) { return Math.abs(Math.log(b[ti['OR']])) - Math.abs(Math.log(a[ti['OR']])); });
+      h += '<td>' + cs.map(function (r) {
+        return k[0] === '불분명'
+          ? '<span class="plain">' + esc(r[ti['범주']]) + ' <b>' + r[ti['OR']].toFixed(2) + '</b></span>'
+          : '<span class="chip k-' + k[0] + '">' + esc(r[ti['범주']]) + ' <b>' + r[ti['OR']].toFixed(2) + '</b></span>';
+      }).join(k[0] === '불분명' ? '<span class="sepx"> · </span>' : '') + '</td>';
+    });
+    h += '</tr>';
+  });
+  if (used !== rows.length) throw new Error('T33 행을 모두 보이지 않았다: ' + used + '/' + rows.length);
+  $('#t33-matrix').innerHTML = h;
+  var ci3 = colIndex(DATA.t33c.cols);
+  var VNAME = {'건물상태3': '건물상태', '소방서거리': '소방서 거리'};   // T33c '변수' 열의 표시 이름(검증 ① 지적 11)
+  var auxBy = {};
+  DATA.t33c.rows.filter(function (r) { return r[ci3['실질 크기 충족']]; }).forEach(function (r) {
+    var vn = VNAME[r[ci3['변수']]] || r[ci3['변수']];
+    (auxBy[vn] = auxBy[vn] || []).push(r[ci3['범주']] + ' ' + r[ci3['OR']].toFixed(2));
+  });
+  var aux = Object.keys(auxBy).map(function (vn) { return vn + ' ' + auxBy[vn].join(', '); }).join(' · ');
+  $('#t33-notes').innerHTML =
+    '<b>강건</b> = 주 추정 95% 구간이 1을 포함하지 않고 실질 크기 기준을 넘으며 모든 민감도에서 유지 · <b>대체로 유지</b> = 일부 민감도 구간만 1 포함 · ' +
+    '<b>작음</b> = 실질 크기 미달 · <b>불분명</b> = 주 추정 구간이 1 포함(3단계 노트북 07). ' +
+    '층수는 2층≈3~5층, 6~10층≈11층 이상이라 세 계단(1층 > 2~5층 > 6층 이상)으로 묶는다. 지하층은 예측에만 쓰고 요인으로 제시하지 않는다. ' +
+    '계절은 기상 미조정 차이, 0~5시는 경계 사례다. A 자료 보충(2021–2023 조사서 기록, T33c): ' + esc(aux) + ' — 대상 선정에는 사전 자료로 다시 만들어야 한다.';
+  var P = DATA.perf;
+  $('#perf-sentence').textContent = '2024년 화재를 건물 정보만으로 위험순으로 줄 세웠을 때 위험 상위 20% 화재에서 번진 화재의 ' +
+    (P.M1.값 * 100).toFixed(1) + '%가 나왔다(주거유형 평균만 쓰면 ' + (P.M0.값 * 100).toFixed(1) + '%).';
+  $('#perf-src').textContent = '표본: ' + P.시험.기간.slice(0, 4) + ' 시험 ' + intTxt(P.시험.화재) + '건(대전 제외, D1). 유형 우선순위의 근거로만 쓴다. 출처: ' + P.출처 + '.';
+  var M = DATA.meta;
+  var nV0 = M.sources.filter(function (s) { return s.대조.indexOf('V0') === 0; }).length;
+  var B = DATA.baseline;
+  $('#src-date').innerHTML = '<b>기준선</b> = 전국(대전 제외) 2021–24 D1 ' + intTxt(B.화재) + '건의 M1 예측 평균 ' + B.예측합.toLocaleString('ko-KR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' / ' + intTxt(B.화재) +
+    ' = ' + pct1(B.비율) + '(모형 계산값, V2) · 참고 관측 ' + intTxt(B.관측.번진) + ' / ' + intTxt(B.관측.화재) + ' = ' + pct1(B.관측.비율) + '(측정값)<br>' +
+    esc(M.자료기간) + '<br>V0 목록 작성 ' + esc(M.V0_작성) + '(SHA ' + esc(M.V0_SHA256.slice(0, 12)) + ', 고정) · 화면 빌드 ' + esc(M.빌드) +
+    '<br>대조: V0 목록 일치 ' + nV0 + '개 · 고정값 일치 ' + (M.sources.length - nV0) + '개(V0 밖) · SHA-256 앞 12자리(전체: README)';
+  $('#src-date').title = B.정의 + '. ' + B.출처;
+  $('#src-table').innerHTML = '<tr>' + M.sources.map(function (s, i) {
+    return (i > 0 && i % 2 === 0 ? '</tr><tr>' : '') + '<td title="' + esc(s.경로) + '">' + esc(s.이름) + '</td><td class="sha">' + esc(s.SHA256.slice(0, 12)) + '</td>';
+  }).join('') + '</tr>';
+  $('#limits').innerHTML = [
+    '관찰 자료의 연관이다. 주거유형·층수·구조는 서로 얽혀 있고, 요인 크기와 판정은 3단계 값을 따른다.',
+    '대전 외부 검증에서 판별력이 전국보다 낮았다. 전국 모형은 유형 사이 순서 정도로만 쓴다(4단계 9절).',
+    '2024년 원천에는 작은 반복 화재가 많아 2024 성능에 그 구성이 섞여 있다(4단계 2절).',
+    '분모가 화재 건수라 같은 유형의 건물 수(건축물대장)는 반영하지 않았다.'
+  ].map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+}
+
+/* ---------- 탭 ---------- */
+var TABS = ['lookup', 'yuseong', 'scenario', 'evidence'];
+function showTab(id) {
+  TABS.forEach(function (t) {
+    $('#tab-' + t).classList.toggle('on', t === id);
+    $('nav.tabs button[data-tab="' + t + '"]').setAttribute('aria-selected', t === id ? 'true' : 'false');
+  });
+  if (id === 'lookup') renderLookup();
+  if (id === 'yuseong') renderYuseong();
+  if (id === 'scenario') renderScenario();
+  if (id === 'evidence') setHash('#evidence');   // ④도 주소를 바꾼다(검증 ① 지적 10)
+  var ft = $('nav.tabs button[data-tab="' + id + '"]');
+  $('#fig-tab').textContent = ft ? ft.textContent : '';
+}
+$('nav.tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-tab]');
+  if (b) showTab(b.getAttribute('data-tab'));
+});
+$$('.sortbar .btn').forEach(function (b) {
+  b.addEventListener('click', function () { ysSort = b.getAttribute('data-sort'); renderYuseong(); });
+});
+
+/* ---------- 넘침 탐지(자체 시험·그림 모드 공용) ---------- */
+function overflowList(t) {
+  // 칸·패널 단위 넘침(내용이 상자 밖으로 나감): 2px 넘게 넘치는 요소
+  return $$('#tab-' + t + ' td, #tab-' + t + ' th, #tab-' + t + ' .panel, #tab-' + t + ' .use, #tab-' + t + ' .must, #tab-' + t + ' .warn, #tab-' + t + ' .mis, #tab-' + t + ' .okbox, #tab-' + t + ' .seg, #tab-' + t + ' .hl-tags, header, footer')
+    .filter(function (el) { return el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2; })
+    .map(function (el) { return el.tagName + ' ' + (el.textContent || '').trim().slice(0, 40) + ' [' + el.scrollWidth + '/' + el.clientWidth + ', ' + el.scrollHeight + '/' + el.clientHeight + ']'; });
+}
+
+/* ---------- 자체 시험(#selftest) ---------- */
+function selftest(spec) {
+  SELFTEST = true;
+  var out = {viewport: [window.innerWidth, window.innerHeight], rem: parseFloat(getComputedStyle(document.documentElement).fontSize), gmax: GMAX};
+  // 1) 378조합 전부: 화면 계산 함수의 값(모형–관측 차이 표시 판정 포함)
+  out.all = V.rows.map(function (r) {
+    var t = r[vi['주거유형']], f = r[vi['층수3']], s = r[vi['구조군']], b = r[vi['지하층']];
+    var R = computeLookup(t, f, s, b);
+    function nz(x) { return x === undefined || !isFinite(x) ? null : x; }
+    return [t, f, s, b, R.p, R.ratio, R.total, R.pScore, R.grade, R.flag, R.counts.학습[0], R.counts.전국[0], R.counts.전국[1],
+            R.misfit.flag, nz(R.misfit.lo), nz(R.misfit.hi), nz(R.misfit.or), nz(R.misfit.diff),
+            R.misfit.wilsonOut === undefined ? null : R.misfit.wilsonOut, R.misfit.big === undefined ? null : R.misfit.big];
+  });
+  // 2) 대표 조합: 버튼을 눌러 화면에 그려진 글자를 읽는다
+  showTab('lookup');
+  out.typeButtons = $$('#seg-type button').map(function (b) { return b.textContent; });
+  out.baseNote = $('#base-note').textContent;
+  out.lkNotes = $('#lk-notes').textContent;
+  out.ui = (spec.combos || []).map(function (c) {
+    FIELDS.forEach(function (F, i) { $('#seg-' + F.id + ' button[data-idx="' + c[i] + '"]').click(); });
+    function cells(id) { return $$('#' + id + ' td').map(function (td) { return td.textContent; }); }
+    return {
+      idx: c, title: $('#sel-title').textContent, p: $('#res-p').textContent, ratio: $('#res-ratio').textContent,
+      s: $('#sc-s').textContent, f: $('#sc-f').textContent, t: $('#sc-t').textContent, total: $('#sc-total').textContent,
+      pscore: $('#sc-p').textContent, grade: $('#sc-grade').textContent, scres: $('.scres').textContent,
+      tr: cells('ev-tr'), nat: cells('ev-nat'), dj: cells('ev-dj'), ys: cells('ev-ys'), flag: $('#flag-text').textContent,
+      gaugeText: $$('#gauge text').map(function (x) { return x.textContent; }),
+      tagFlag: $('#tag-flag') ? $('#tag-flag').textContent : '', tagMisfit: $('#tag-misfit') ? $('#tag-misfit').textContent : '',
+      alertFlag: $('#alert-flag') ? $('#alert-flag').textContent : '', alertMisfit: $('#alert-misfit') ? $('#alert-misfit').textContent : '',
+      dimP: $('#res-p').classList.contains('dimnum'), dimR: $('#res-ratio-wrap').classList.contains('dimnum')
+    };
+  });
+  // 3) 유성구 표: 세 가지 정렬마다 그려진 행
+  out.ys = {};
+  ['cell', 'risk', 'burden'].forEach(function (m) {
+    ysSort = m; showTab('yuseong');
+    out.ys[m] = $$('#ys-table tbody tr').map(function (tr) {
+      return ['c-name', 'c-n', 'c-k', 'c-mp', 'c-rr', 'c-E', 'c-br', 'c-small', 'c-note'].map(function (c) { return $('.' + c, tr).textContent; });
+    });
+    out.ys[m + '_total'] = $$('#ys-total td').map(function (td) { return td.textContent; });
+  });
+  out.ysFacts = $('#ys-facts').textContent;
+  out.ysHead = $('#ys-table thead').textContent;
+  // 4) 상황(M2): 모든 조합(10×10×4×4)의 오즈 배수 + 버튼으로 몇 개
+  var L = SFIELDS.map(function (F) { return M2.범주[F.v]; });
+  out.sc = [];
+  L[0].forEach(function (a) { L[1].forEach(function (b) { L[2].forEach(function (c) { L[3].forEach(function (d) {
+    var sel = {cause: a, item: b, time: c, season: d};
+    out.sc.push([a, b, c, d, scenarioCompute(sel).or]);
+  }); }); }); });
+  showTab('scenario');
+  out.scUi = (spec.scen || []).map(function (c) {
+    SFIELDS.forEach(function (F, i) { $('#seg-' + F.id + ' button[data-idx="' + c[i] + '"]').click(); });
+    return {idx: c, or: $('#sc-or').textContent, bars: $$('#sc-bars svg text').map(function (x) { return x.textContent; }),
+            oddslab: $('#sc-oddslab').textContent, conv: $('#sc-conv').textContent, convVal: $('#sc-conv-val').textContent,
+            chips: $$('#sc-bars .chip').map(function (x) { return x.textContent; }), ties: $('#sc-ties') ? $('#sc-ties').textContent : ''};
+  });
+  out.scNotes = $('#sc-notes').textContent;
+  // 5) 근거 탭 글자
+  showTab('evidence');
+  out.perf = $('#perf-sentence').textContent;
+  out.perfSrc = $('#perf-src').textContent;
+  out.t33 = $$('#t33-matrix tr[data-var]').map(function (tr) { return [tr.getAttribute('data-var')].concat($$('td', tr).slice(1).map(function (td) { return td.textContent; })); });
+  out.t33Notes = $('#t33-notes').textContent;
+  out.srcDate = $('#src-date').textContent;
+  out.evTitle = $('#tab-evidence h2').textContent;
+  out.baseText = $('#res-base-def').textContent;
+  // 6) 스크롤 없이 보이는지: 탭마다 본문·문서 크기와 칸 단위 넘침
+  out.layout = TABS.map(function (t) {
+    if (t === 'yuseong') { ysSort = 'cell'; }
+    showTab(t);
+    var m = $('#main'), d = document.documentElement;
+    return {tab: t, mainScrollH: m.scrollHeight, mainClientH: m.clientHeight, mainScrollW: m.scrollWidth, mainClientW: m.clientWidth,
+            docScrollH: d.scrollHeight, docScrollW: d.scrollWidth, innerH: window.innerHeight, innerW: window.innerWidth, overflow: overflowList(t)};
+  });
+  // 6b) ① 378조합 전부와 ③ 1,600상황 전부를 실제로 그려 넘침을 본다(조합마다 경고 문구 길이가 다르다)
+  function mainOver(tag) {
+    var m = $('#main'), o = [];
+    if (m.scrollHeight > m.clientHeight || m.scrollWidth > m.clientWidth) o.push(tag + ' 본문 ' + m.scrollHeight + '/' + m.clientHeight + ', ' + m.scrollWidth + '/' + m.clientWidth);
+    return o;
+  }
+  var saveState = JSON.parse(JSON.stringify(state)), saveS = JSON.parse(JSON.stringify(sstate));
+  showTab('lookup');
+  var lkOver = [], lkMaxH = 0;
+  V.rows.forEach(function (r) {
+    state.type = r[vi['주거유형']]; state.floor = r[vi['층수3']]; state.struct = r[vi['구조군']]; state.base = r[vi['지하층']];
+    renderLookup();
+    var tag = key4(state.type, state.floor, state.struct, state.base);
+    lkMaxH = Math.max(lkMaxH, $('#main').scrollHeight - $('#main').clientHeight);
+    lkOver = lkOver.concat(mainOver(tag), overflowList('lookup').map(function (x) { return tag + ' ' + x; }));
+  });
+  showTab('scenario');
+  var scOver = [], scMaxH = 0;
+  L[0].forEach(function (a) { L[1].forEach(function (b) { L[2].forEach(function (c) { L[3].forEach(function (d) {
+    sstate.cause = a; sstate.item = b; sstate.time = c; sstate.season = d;
+    renderScenario();
+    var tag = [a, b, c, d].join('|');
+    scMaxH = Math.max(scMaxH, $('#main').scrollHeight - $('#main').clientHeight);
+    scOver = scOver.concat(mainOver(tag), overflowList('scenario').map(function (x) { return tag + ' ' + x; }));
+  }); }); }); });
+  state = saveState; sstate = saveS;
+  out.layoutAll = {lookupStates: V.rows.length, lookupOver: lkOver.slice(0, 20), lookupOverCount: lkOver.length, lookupMaxExcess: lkMaxH,
+                   scenarioStates: L[0].length * L[1].length * L[2].length * L[3].length, scenarioOver: scOver.slice(0, 20), scenarioOverCount: scOver.length, scenarioMaxExcess: scMaxH};
+  // 7) 외부 요청
+  out.resources = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+  out.footer = $('footer').textContent;
+  out.fonts = getComputedStyle(document.body).fontFamily;
+  // 8) 주소(#) 동작(검증 ① 지적 10): ④를 누르면 #evidence, '#yuseong'으로 열면 '칸 순서'가 눌린 상태
+  SELFTEST = false;
+  showTab('evidence');
+  out.hashAfterEvidence = location.hash;
+  ysSort = 'risk';
+  route('yuseong');
+  out.ysPressedOnPlainHash = $$('.sortbar .btn').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-sort'); });
+  out.hashAfterYuseong = location.hash;
+  SELFTEST = true;
+  $('#selftest-out').textContent = JSON.stringify(out);
+  document.title = 'SELFTEST-DONE';
+}
+
+/* ---------- 제안서 그림 모드(&fig): 내용 크기와 글자 크기를 재서 DOM에 적는다(캡처 스크립트가 읽음) ---------- */
+function figReport() {
+  var t = TABS.filter(function (x) { return $('#tab-' + x).classList.contains('on'); })[0];
+  function fs(sel) { var el = $(sel); return el ? parseFloat(getComputedStyle(el).fontSize) : null; }
+  function svgText(sel, size) { var el = $(sel); return el ? size * el.getBoundingClientRect().width / el.viewBox.baseVal.width : null; }
+  var fonts = t === 'lookup' ? {
+    '헤드라인 확률': fs('#res-p'), '헤드라인 배수': fs('#res-ratio-wrap'), '선택한 유형': fs('#sel-title'), '표 글자(점수표·근거 건수)': fs('table.kv td'),
+    '측정값·모형 계산값 꼬리표': fs('.hl-label .tag'), '외삽·차이 꼬리표': fs('#res-tags .tag'), '주석(작은 글씨)': fs('.hl-sub'),
+    '게이지 M1 표식': svgText('#gauge svg', 21), '게이지 눈금': svgText('#gauge svg', 17), '바닥 고정 문구': fs('footer .fx')
+  } : {
+    '표 글자': fs('table.ys td'), '표 머리글': fs('table.ys th'), '측정값·모형 계산값 꼬리표': fs('table.ys th .tag'), '요약 줄': fs('.ys-facts'),
+    '쓰임 상자': fs('.use'), '비고(5건 미만)': fs('.flagtxt'), '주석(작은 글씨)': fs('#ys-notes'), '바닥 고정 문구': fs('footer .fx')
+  };
+  var d = document.documentElement;
+  $('#selftest-out').textContent = JSON.stringify({fig: true, tab: t, innerW: window.innerWidth, docScrollW: d.scrollWidth,
+    h: Math.ceil($('.app').getBoundingClientRect().height), fonts: fonts, overflow: overflowList(t)});
+  document.title = 'FIG-DONE';
+}
+
+/* ---------- 시작 ---------- */
+buildInputs();
+initLookupStatic();
+initYuseongStatic();
+buildScenarioInputs();
+renderEvidence();
+$('#footer-meta').textContent = '시제품 · 빌드 ' + DATA.meta.빌드;
+
+function route(h) {
+  var m;
+  if (h.indexOf('selftest') === 0) {
+    var spec = {};
+    try { spec = JSON.parse(h.slice('selftest'.length + 1) || '{}'); } catch (e) { spec = {}; }
+    selftest(spec);
+    return;
+  }
+  if ((m = /^lookup=(\d+),(\d+),(\d+),(\d+)$/.exec(h))) {
+    FIELDS.forEach(function (F, i) { var v = CAT[F.cat][+m[i + 1]]; if (v !== undefined) state[F.id] = v; });
+    showTab('lookup'); return;
+  }
+  if ((m = /^yuseong(?:=(cell|risk|burden))?$/.exec(h))) { ysSort = m[1] || 'cell'; showTab('yuseong'); return; }
+  if ((m = /^scenario(?:=(\d+),(\d+),(\d+),(\d+))?$/.exec(h))) {
+    if (m[1] !== undefined) SFIELDS.forEach(function (F, i) { var v = M2.범주[F.v][+m[i + 1]]; if (v !== undefined) sstate[F.id] = v; });
+    showTab('scenario'); return;
+  }
+  if (h === 'evidence') { showTab('evidence'); return; }
+  showTab('lookup');
+}
+(function () {
+  var h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (/&fig$/.test(h)) { FIG = true; document.documentElement.classList.add('fig'); h = h.replace(/&fig$/, ''); }
+  route(h);
+  if (FIG) figReport();
+})();
+})();
+</script>
+</body>
+</html>

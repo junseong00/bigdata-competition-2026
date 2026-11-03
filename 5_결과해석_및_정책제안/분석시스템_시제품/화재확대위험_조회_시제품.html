@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화재 확대 위험 조회 시제품</title>
+<!-- 5단계 분석 시스템 시제품. 이 파일은 _build/build_html.py가 _build/template.html과 4단계 화면용 자료로 만든다. 직접 고치지 말고 템플릿을 고친 뒤 다시 빌드한다. -->
+<style>
+:root{
+  --bg:#ffffff; --panel:#f4f6f9; --line:#c3cad5; --line2:#8a97aa;
+  --ink:#0b1220; --ink2:#26354a; --ink3:#3f4d61;
+  --accent:#1d4ed8;
+  --model:#312e81; --model-bg:#e2e5ff;
+  --meas:#064e3b; --meas-bg:#d3f3e4;
+  --warn:#6b2509; --warn-bg:#fff0d6; --warn-line:#d97706;
+  --b0:#d5e3f1; --b1:#fae2a2; --b2:#f5b07a; --b3:#ea876a;
+  --risk:#1e3a8a; --risk-bg:#e3eafc; --risk-bar:#3557c8;
+  --burden:#7c2d12; --burden-bg:#fdebdf; --burden-bar:#c2410c;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(11px, min(1.25vw, 2.15vh), 30px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",sans-serif;line-height:1.35;font-variant-numeric:tabular-nums}
+.app{height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:center;gap:1rem;padding:.4rem 1.1rem;border-bottom:.18rem solid var(--ink)}
+header h1{margin:0;font-size:1.45rem;letter-spacing:-.01em;white-space:nowrap;line-height:1.2}
+header h1 .proto{display:inline-block;font-size:.78rem;vertical-align:.2em;border:.12rem solid var(--ink);border-radius:.3rem;padding:0 .35rem;margin-left:.45rem}
+header .sub{font-size:.78rem;color:var(--ink2);white-space:nowrap}
+nav.tabs{margin-left:auto;display:flex;gap:.35rem}
+nav.tabs button{font:inherit;font-size:.95rem;font-weight:700;padding:.35rem .7rem;border:.12rem solid var(--ink);background:#fff;color:var(--ink);border-radius:.4rem;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-selected="true"]{background:var(--ink);color:#fff}
+main{overflow:auto;padding:.55rem 1.1rem;min-height:0}
+.tab{display:none;height:100%}
+.tab.on{display:block}
+footer{background:var(--ink);color:#fff;font-size:.84rem;padding:.35rem 1.1rem;display:flex;flex-wrap:wrap;gap:.1rem 1.3rem;align-items:center}
+footer .fx b{color:#fcd34d;margin-right:.3rem}
+footer .meta{margin-left:auto;color:#cbd5e1;font-size:.72rem}
+h2{margin:0 0 .35rem;font-size:1.1rem}
+h2 .hint,h3 .hint{font-size:.76rem;font-weight:400;color:var(--ink3);margin-left:.35rem}
+h3{margin:0 0 .3rem;font-size:1rem}
+.panel{background:var(--panel);border:.07rem solid var(--line);border-radius:.45rem;padding:.5rem .75rem}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;padding:.02rem .35rem;border-radius:.25rem;vertical-align:.12em;white-space:nowrap;border:.06rem solid transparent}
+.tag.model{background:var(--model-bg);color:var(--model);border-color:#a5acf0}
+.tag.meas{background:var(--meas-bg);color:var(--meas);border-color:#86d3ad}
+.tag.est{background:#eef2f7;color:#26354a;border-color:#94a3b8}
+.tag.warnt{background:#ffe8c7;color:#6b2509;border-color:#e08a1e}
+.tag.misfit{background:#fde2e2;color:#7a1515;border-color:#e57373}
+.small{font-size:.76rem;color:var(--ink2);line-height:1.35}
+.notes{margin:.3rem 0 0;padding-left:1.05rem;font-size:.78rem;color:var(--ink2)}
+.notes li{margin:.1rem 0}
+.seg{display:flex;flex-wrap:wrap;gap:.28rem}
+.seg button,.btn{font:inherit;font-size:.95rem;padding:.24rem .5rem;border:.12rem solid var(--line2);background:#fff;color:var(--ink);border-radius:.35rem;cursor:pointer;line-height:1.25}
+.seg button .pt{font-size:.74rem;color:var(--ink3);margin-left:.28rem;font-weight:700}
+.seg button[aria-pressed="true"],.btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.seg button[aria-pressed="true"] .pt{color:#dbe6ff}
+.field{margin-bottom:.5rem}
+.flabel{font-weight:700;font-size:.95rem;margin-bottom:.22rem}
+.flabel small{font-weight:400;color:var(--ink3);font-size:.74rem;margin-left:.3rem}
+.warn{background:var(--warn-bg);border-left:.3rem solid var(--warn-line);color:var(--warn);padding:.3rem .5rem;font-size:.84rem;border-radius:.25rem;font-weight:600}
+.okbox{background:#e9eef5;border-left:.3rem solid #64748b;color:var(--ink2);padding:.3rem .5rem;font-size:.84rem;border-radius:.25rem}
+.grade{display:inline-block;padding:0 .45rem;border-radius:.3rem;font-weight:800;border:.06rem solid #00000033}
+.g0{background:var(--b0)}.g1{background:var(--b1)}.g2{background:var(--b2)}.g3{background:var(--b3)}
+
+/* ① 조회 */
+.lk{display:grid;grid-template-columns:26rem minmax(0,1fr);gap:.8rem;height:100%}
+.lk-out{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.sel{font-size:1.25rem;font-weight:800;line-height:1.2}
+.sel .lbl{font-size:.8rem;font-weight:700;color:var(--ink3);margin-right:.5rem}
+.hl{display:grid;grid-template-columns:1.15fr 1fr;gap:.2rem .8rem;align-items:end}
+.hl-label{font-size:.9rem;font-weight:700;color:var(--ink2)}
+.hl-row{display:flex;align-items:flex-end;gap:.55rem}
+.hl-tags{display:flex;flex-direction:column;align-items:flex-start;gap:.18rem;padding-bottom:.45rem;min-width:0}
+.hl-tags .tag{font-size:.8rem;white-space:normal;line-height:1.25}
+.hl-p{font-size:3.5rem;font-weight:800;line-height:1.02;letter-spacing:-.02em;white-space:nowrap}
+.hl-ratio{font-size:2.6rem;font-weight:800;line-height:1.02}
+.hl-ratio .unit{font-size:1.4rem;margin-left:.15rem}
+.dimnum{color:#8d97a6}
+.hl-sub{font-size:.74rem;color:var(--ink2);margin-top:.15rem}
+.hl-alert{grid-column:1 / -1}
+.hl-alert:empty{display:none}
+.hl-alert .warn,.hl-alert .mis{padding:.2rem .5rem;font-size:.8rem;margin-top:.15rem}
+.mis{background:#fdeaea;border-left:.3rem solid #d84a4a;color:#6b1414;border-radius:.25rem;font-weight:600}
+.gauge svg{width:100%;height:auto;display:block}
+.legend{font-size:.74rem;color:var(--ink2);display:flex;flex-wrap:wrap;gap:.1rem 1rem}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+.card h3{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+table.kv{width:100%;border-collapse:collapse;font-size:.9rem}
+table.kv th,table.kv td{padding:.12rem .3rem;border-bottom:.06rem solid var(--line);text-align:left;white-space:nowrap}
+table.kv th{font-size:.76rem;color:var(--ink3);font-weight:700}
+table.kv td.num,table.kv th.num{text-align:right}
+table.kv td.b{font-weight:800}
+.scres{margin:.35rem 0 .25rem;font-size:1rem}
+.scres b{font-size:1.1rem}
+#evid-flag{margin-top:.35rem}
+
+/* ② 유성구 */
+.ys-head{display:flex;gap:1rem;align-items:flex-start;justify-content:space-between}
+.ys-facts{font-size:.9rem;line-height:1.4}
+.ys-facts .big{font-size:1.05rem;font-weight:800}
+.sortbar{display:flex;gap:.3rem;align-items:center;font-size:.85rem;white-space:nowrap}
+.sortbar .btn{font-size:.85rem}
+.ys-use{display:grid;grid-template-columns:1fr 1fr auto;gap:.5rem;margin:.35rem 0 .3rem;align-items:stretch}
+.use{border-radius:.35rem;padding:.25rem .55rem;font-size:.84rem;line-height:1.3}
+.use b{font-size:.92rem}
+.use.risk{background:var(--risk-bg);color:var(--risk);border:.08rem solid #9fb2ef}
+.use.burden{background:var(--burden-bg);color:var(--burden);border:.08rem solid #f0b48f}
+.use.none{background:#fff;border:.08rem dashed var(--line2);color:var(--ink2);display:flex;align-items:center}
+table.ys{width:100%;border-collapse:collapse;font-size:.86rem}
+table.ys th{background:#e4e8ef;font-size:.76rem;padding:.12rem .28rem;border:.06rem solid var(--line);text-align:center;line-height:1.2}
+table.ys th.g-risk{background:var(--risk-bg);color:var(--risk)}
+table.ys th.g-burden{background:var(--burden-bg);color:var(--burden)}
+table.ys th.g-meas{background:#e6f6ee;color:var(--meas)}
+table.ys td{padding:.07rem .3rem;border-bottom:.06rem solid var(--line);white-space:nowrap}
+table.ys tbody tr:nth-child(even) td{background:#f7f9fb}
+table.ys td.num{text-align:right}
+table.ys td.c-risk{background:#f3f6fe !important}
+table.ys td.c-burden{background:#fef6f1 !important}
+table.ys tfoot td{font-weight:800;border-top:.12rem solid var(--ink);padding-top:.12rem}
+.cbar{display:flex;align-items:center;gap:.3rem;justify-content:flex-end}
+.cbar .track{width:6.5rem;height:.7rem;background:#e9edf2;border-radius:.12rem;overflow:hidden}
+.cbar .track i{display:block;height:100%}
+.cbar.risk i{background:var(--risk-bar)}
+.cbar.burden i{background:var(--burden-bar)}
+.cbar span{min-width:3.3rem;text-align:right}
+.rank{font-weight:800}
+.rk-risk{color:var(--risk)}.rk-burden{color:var(--burden)}
+.dim{color:var(--ink3)}
+.flagtxt{color:var(--warn);font-weight:700;font-size:.78rem}
+.ys-notes{margin-top:.3rem}
+
+/* ③ 상황 */
+.sc{display:grid;grid-template-columns:30rem minmax(0,1fr);gap:.8rem;height:100%}
+.sc-out{display:flex;flex-direction:column;gap:.45rem;min-width:0}
+.must{background:#fff7e6;border:.12rem solid var(--warn-line);color:var(--warn);border-radius:.4rem;padding:.35rem .6rem;font-size:.92rem;font-weight:700;line-height:1.35}
+.sc-or{font-size:3rem;font-weight:800;line-height:1.05}
+.sc-or .x{font-size:1.6rem;margin-right:.1rem}
+.oddslab{display:inline-block;font-size:.95rem;font-weight:800;color:var(--warn);background:#fff7e6;border:.12rem solid var(--warn-line);border-radius:.3rem;padding:.02rem .4rem;margin-left:.55rem;vertical-align:.55em;letter-spacing:0}
+.conv{font-size:.86rem;font-weight:700;color:var(--ink);margin-top:.2rem}
+.conv .f{font-weight:400;color:var(--ink2);font-size:.74rem}
+.chip{display:inline-block;background:#fff;border:.07rem solid var(--line2);border-radius:.25rem;padding:0 .3rem;margin:.06rem .08rem;font-size:.78rem;white-space:nowrap;line-height:1.4}
+.chip.k-강건{background:#dcfce7;border-color:#4ade80}
+.chip.k-대체로{background:#ecfccb;border-color:#a3e635}
+.chip.k-작음{background:#fef9c3;border-color:#facc15}
+.chip.k-불분명{background:#f1f5f9;border-color:#94a3b8;color:var(--ink2)}
+.chip.k-기준{background:#fff;border-style:dashed}
+#sc-bars svg{width:100%;height:auto;display:block}
+
+/* ④ 근거 */
+.ev{display:grid;grid-template-columns:minmax(0,1.78fr) minmax(0,1fr);gap:.7rem;height:100%}
+.plain{font-size:.76rem;color:var(--ink2);white-space:nowrap}
+.plain b{font-weight:700}
+.sepx{font-size:.76rem;color:var(--ink3);white-space:normal}
+.ev-right{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+table.mx{width:100%;border-collapse:collapse;font-size:.82rem;table-layout:fixed}
+table.mx th,table.mx td{border:.06rem solid var(--line);padding:.14rem .25rem;vertical-align:top;background:#fff}
+table.mx th{background:#e4e8ef;font-size:.78rem}
+table.mx th.k-강건{background:#dcfce7}table.mx th.k-대체로{background:#ecfccb}table.mx th.k-작음{background:#fef9c3}table.mx th.k-불분명{background:#f1f5f9}
+table.mx td.var{font-weight:700;font-size:.8rem;background:#f4f6f9}
+table.mx td.var small{display:block;font-weight:400;color:var(--ink3);font-size:.7rem}
+table.mx tr.grp td{background:#26354a;color:#fff;font-weight:700;font-size:.78rem;padding:.1rem .35rem}
+.perf{font-size:1rem;font-weight:700;line-height:1.45;margin:.1rem 0 .3rem}
+table.src{width:100%;border-collapse:collapse;font-size:.72rem}
+table.src td,table.src th{border-bottom:.06rem solid var(--line);padding:.06rem .2rem;text-align:left;white-space:nowrap}
+table.src td.sha{font-family:"Noto Sans Mono CJK KR",Consolas,monospace;font-size:.7rem}
+table.src td.path{white-space:normal;word-break:break-all;color:var(--ink2)}
+#selftest-out{display:none}
+.figtab{display:none}
+
+/* 제안서 그림 모드(주소 끝 '&fig'): 글자 크기를 고정하고 결과 영역만 보인다. A4 본문 폭에 넣어도 읽히게 하려는 캡처 전용 배치다. */
+html.fig{font-size:16px}
+html.fig .app{height:auto;display:block}
+html.fig nav.tabs,html.fig footer .meta,html.fig .lk-in{display:none}
+html.fig header{padding:.35rem .8rem}
+html.fig header h1{font-size:1.3rem}
+html.fig .figtab{display:inline;font-size:1rem;font-weight:800;margin-left:.6rem}
+html.fig main{overflow:visible;padding:.5rem .8rem}
+html.fig .tab{height:auto}
+html.fig .lk{grid-template-columns:minmax(0,1fr)}
+html.fig .tag{font-size:.85rem}
+html.fig footer{font-size:.86rem;padding:.35rem .8rem}
+html.fig table.ys{font-size:.92rem}
+html.fig table.ys th{font-size:.85rem}
+html.fig table.ys td.c-note{white-space:normal;min-width:6.5rem}
+html.fig .cbar .track{width:3.6rem}
+html.fig .cbar span{min-width:2.9rem}
+html.fig .ys-facts{font-size:.92rem}
+html.fig .use{font-size:.88rem}
+html.fig .flagtxt{font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>화재 확대 위험 조회<span class="proto">시제품</span><span class="figtab" id="fig-tab"></span></h1>
+      <div class="sub">비슷한 화재, 다른 피해 · 건물 유형별 예방점검 지원 분석 시스템(4단계 결과 조회)</div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="lookup" aria-selected="false">① 건물 유형 조회</button>
+      <button type="button" role="tab" data-tab="yuseong" aria-selected="false">② 유성구 점검 우선순위</button>
+      <button type="button" role="tab" data-tab="scenario" aria-selected="false">③ 화재 상황 보기</button>
+      <button type="button" role="tab" data-tab="evidence" aria-selected="false">④ 근거와 주의</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ① 건물 유형 조회 -->
+    <section class="tab" id="tab-lookup" role="tabpanel">
+      <div class="lk">
+        <div class="panel lk-in">
+          <h2>건물 조건<span class="hint">화재 전에 아는 정보 · 유형 단위</span></h2>
+          <div class="field"><div class="flabel">주거유형<small>층수·구조와 함께만 본다(유형끼리 비교하지 않음)</small></div><div class="seg" id="seg-type"></div></div>
+          <div class="field"><div class="flabel">층수(지상)<small>근거가 있는 세 계단만 쓴다</small></div><div class="seg" id="seg-floor"></div></div>
+          <div class="field"><div class="flabel">구조</div><div class="seg" id="seg-struct"></div></div>
+          <div class="field"><div class="flabel">지하층<small id="base-note"></small></div><div class="seg" id="seg-base"></div></div>
+          <ul class="notes" id="lk-notes"></ul>
+        </div>
+        <div class="lk-out">
+          <div class="sel"><span class="lbl">선택한 유형</span><span id="sel-title"></span></div>
+          <div class="panel hl">
+            <div>
+              <div class="hl-label">화재가 났을 때 번질 확률 <span class="tag model">모형 계산값</span></div>
+              <div class="hl-row"><div class="hl-p" id="res-p"></div><div class="hl-tags" id="res-tags"></div></div>
+              <div class="hl-sub" id="res-model"></div>
+            </div>
+            <div>
+              <div class="hl-label">기준선 대비 <span class="tag model">모형 계산값 ÷ 모형 계산값</span></div>
+              <div class="hl-ratio" id="res-ratio-wrap"><span id="res-ratio"></span><span class="unit">배</span></div>
+              <div class="hl-sub" id="res-base-def"></div>
+            </div>
+            <div class="hl-alert" id="res-alert"></div>
+          </div>
+          <div class="panel gauge"><div id="gauge"></div><div class="legend" id="gauge-legend"></div></div>
+          <div class="cards">
+            <div class="panel card">
+              <h3><span>점수표(현장 점검표 시제품, V1)</span><span class="tag model">모형 계산값</span></h3>
+              <table class="kv" id="score-table"></table>
+              <div class="scres">총점 <b id="sc-total"></b> → 점수표 확률 <b id="sc-p"></b> · 점수표 등급 <span class="grade" id="sc-grade"></span></div>
+              <div class="small" id="sc-note"></div>
+            </div>
+            <div class="panel card">
+              <h3><span>근거 건수(이 조합)</span><span class="tag meas">측정값</span></h3>
+              <table class="kv" id="evid-table"></table>
+              <div id="evid-flag"></div>
+              <div class="small" id="evid-note" style="margin-top:.3rem"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 유성구 점검 우선순위 -->
+    <section class="tab" id="tab-yuseong" role="tabpanel">
+      <div class="ys-head">
+        <div class="ys-facts" id="ys-facts"></div>
+        <div class="sortbar"><span>정렬</span>
+          <button type="button" class="btn" data-sort="cell">칸 순서</button>
+          <button type="button" class="btn" data-sort="risk">건당 위험 순위</button>
+          <button type="button" class="btn" data-sort="burden">부담 순위</button>
+        </div>
+      </div>
+      <div class="ys-use" id="ys-use"></div>
+      <table class="ys" id="ys-table"></table>
+      <div class="small ys-notes" id="ys-notes"></div>
+    </section>
+
+    <!-- ③ 화재 상황 보기 -->
+    <section class="tab" id="tab-scenario" role="tabpanel">
+      <div class="sc">
+        <div class="panel">
+          <h2>화재 상황<span class="hint">화재가 난 뒤에야 아는 정보 · 점검 대상 선정 입력이 아님</span></h2>
+          <div class="field"><div class="flabel">발화요인</div><div class="seg" id="seg-cause"></div></div>
+          <div class="field"><div class="flabel">최초 착화물</div><div class="seg" id="seg-item"></div></div>
+          <div class="field"><div class="flabel">시간대</div><div class="seg" id="seg-time"></div></div>
+          <div class="field"><div class="flabel">계절</div><div class="seg" id="seg-season"></div></div>
+          <button type="button" class="btn" id="sc-reset">기준 상황으로 되돌리기</button>
+        </div>
+        <div class="sc-out">
+          <div class="must" id="sc-must"></div>
+          <div class="panel hl">
+            <div>
+              <div class="hl-label">같은 건물 조건에서 번질 오즈 (기준 상황 대비) <span class="tag model">모형 계산값</span></div>
+              <div class="sc-or"><span class="x">×</span><span id="sc-or"></span><span class="oddslab" id="sc-oddslab">오즈 배수(확률 배수 아님)</span></div>
+              <div class="conv" id="sc-conv"></div>
+              <div class="hl-sub" id="sc-ref"></div>
+            </div>
+            <div class="small" id="sc-how"></div>
+          </div>
+          <div class="panel"><h3>요인별 오즈 배수<span class="hint">가로축은 로그 눈금 · 오른쪽 = 번질 오즈가 큼 · 칩 = 3단계 판정 등급</span></h3><div id="sc-bars"></div></div>
+          <div class="small" id="sc-notes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ④ 근거와 주의 -->
+    <section class="tab" id="tab-evidence" role="tabpanel">
+      <div class="ev">
+        <div class="panel">
+          <h2>3단계 최종 요인 목록과 판정 등급 <span class="tag est">3단계 추정값</span><span class="hint">T33 · 조정 후에도 확대와의 연관이 유지되는가 · 칩 = 범주 조정 오즈비(기준 범주 대비)</span></h2>
+          <table class="mx" id="t33-matrix"></table>
+          <div class="small" id="t33-notes" style="margin-top:.3rem"></div>
+        </div>
+        <div class="ev-right">
+          <div class="panel">
+            <h2>4단계 성능 요약 <span class="tag meas">측정값</span></h2>
+            <p class="perf" id="perf-sentence"></p>
+            <div class="small" id="perf-src"></div>
+          </div>
+          <div class="panel">
+            <h2>자료 출처 · 기준일 · SHA-256</h2>
+            <div class="small" id="src-date"></div>
+            <table class="src" id="src-table"></table>
+          </div>
+          <div class="panel">
+            <h2 style="font-size:1rem;margin-bottom:.1rem">한계</h2>
+            <ul class="notes" id="limits" style="font-size:.74rem;margin-top:0"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="fx"><b>■</b>분모는 화재 건수다. 결과는 '화재가 났을 때 번질 가능성'과의 연관이며 원인이 아니다.</span>
+    <span class="fx"><b>■</b>개별 건물이 아니라 유형 단위다.</span>
+    <span class="fx"><b>■</b>지역 기록 관행 차이가 섞일 수 있다.</span>
+    <span class="meta" id="footer-meta"></span>
+  </footer>
+</div>
+<pre id="selftest-out"></pre>
+<script id="data" type="application/json">{"meta":{"빌드":"2026-11-04 07:21:01","V0_작성":"2026-11-04 01:57:05","V0_경로":"4_머신러닝/설정/V0_화면용_자료_목록.json","V0_SHA256":"db48932cdcbde46399df33ac08c180f39afb670e0a1835f7998bd5e1855abb62","예측대상":"화재가 났을 때 발화지점 밖으로 번질 확률(확대 = 연소확대범위가 '발화지점만 연소'가 아님). 분모는 화재 건수. 연관 기반 예측이며 원인 효과가 아니다.","확률보정":"모든 확률은 2021–22 학습 모형을 2023 검증 연도로 Platt 보정한 값이 주 결과다(원 확률 열도 있음).","최종M1":"D1/M1/logit","자료기간":"화재 2021–2024(학습 2021–22, 보정 2023, 시험 2024; 대전은 모형 적합에 쓰지 않음)","sources":[{"이름":"V1_점수표_JSON","경로":"4_머신러닝/설정/V1_M1점수표.json","SHA256":"14e3ba91ebdca084c9dbff71d0e887a87d97bb626ce7c01fb0c0d3335c8f5cae","대조":"V0 목록과 일치","행수":null,"내용":"M1 정수 점수표: 변수·범주별 점수, 총점→확률 식(2023 보정 a·b), 위험 등급 기준, 2024 시험 평가","출처":"4_머신러닝/05_해석_SHAP_EBM_점수표.ipynb"},{"이름":"V1_범주별점수","경로":"4_머신러닝/결과_표/V1_M1점수표_범주별점수.csv","SHA256":"11b535fdf8cd428075bf92392c243fc9c29e1fff77a542f0d4bcaf04b3ce91e4","대조":"V0 목록과 일치","행수":16,"내용":"점수표의 변수·범주별 점수, 계수, 학습 건수·확대율","출처":"4_머신러닝/05_해석_SHAP_EBM_점수표.ipynb"},{"이름":"V1_점수별확률","경로":"4_머신러닝/결과_표/V1_M1점수표_점수별확률.csv","SHA256":"92f9bb8a428640cf72f6a51be53b86333aa24076bf51d3dfacb449428f1b45ab","대조":"V0 목록과 일치","행수":16,"내용":"총점별 예측 확대 확률(2023 보정·학습 적합), 위험 등급, 학습·2023 건수와 관측 확대율","출처":"4_머신러닝/05_해석_SHAP_EBM_점수표.ipynb"},{"이름":"V2_조합별확률","경로":"4_머신러닝/결과_표/V2_M1_범주조합별_예측확률.csv","SHA256":"6ef7e7167d9c49b7efe5e96e41bbb63de65ca52bc7bba2723a56df8de734c6c1","대조":"V0 목록과 일치","행수":1134,"내용":"주거유형×층수 9구간×구조군×지하층 전체 조합의 예측 확대 확률(최종 M1, 로지스틱, 최종 부스팅; 2023 보정·원), 조합별 학습·전국·대전·유성구 건수, 외삽 표시, 점수표 총점·등급. 층수 9구간은 단조롭지 않아 화면에는 V2b 권장","출처":"4_머신러닝/08_화면용_자료.ipynb"},{"이름":"V2b_층수3구간확률","경로":"4_머신러닝/결과_표/V2b_M1_층수3구간_예측확률.csv","SHA256":"6d6af0a8db50c799eec906195a308ba4708c832e57dfe2a8b8b61e1adda9a794","대조":"V0 목록과 일치","행수":378,"내용":"화면 권장형: 주거유형×층수 3구간×구조군×지하층(없음·있음·모름) 조합의 최종 M1 확률(9구간 확률을 학습 자료 분포로 가중 평균), 조합별 건수, 외삽 표시, 점수표 총점·등급","출처":"4_머신러닝/08_화면용_자료.ipynb"},{"이름":"V3_M2계수","경로":"4_머신러닝/설정/V3_M2_로지스틱계수.json","SHA256":"2dce39261af1145a66c0596445b6a01375965c8de2934200de27fe466dbc3399","대조":"V0 목록과 일치","행수":null,"내용":"M2 로지스틱 계수: 범주 목록·기준 범주·절편·계수·2023 Platt 보정 계수·예측식","출처":"4_머신러닝/08_화면용_자료.ipynb"},{"이름":"V3_M1계수","경로":"4_머신러닝/설정/V3_M1_로지스틱계수.json","SHA256":"fd0874473e348af162a1b51c7c78182d4fad10b7b1511b7008001f33e3dcb00a","대조":"V0 목록과 일치","행수":null,"내용":"M1 로지스틱 계수(같은 형식)","출처":"4_머신러닝/08_화면용_자료.ipynb"},{"이름":"V4_유성구우선순위","경로":"4_머신러닝/결과_표/V4_유성구_유형별_우선순위.csv","SHA256":"2cc05340c436b65fc2b1e09497a3289f753c2754f6d1c9c273d44006ef309b08","대조":"V0 목록과 일치","행수":17,"내용":"유성구 화재(2021–2024)의 구조군×층수 3구간×주거유형별 화재 수, 관측 번진 수, 평균 예측 확률, 기대 확대 건수(전국 기준·대전 보정·부스팅), 부담·위험 순위, 순위 흔들림(포아송), 점수표 총점·등급","출처":"4_머신러닝/07_대전_유성구_적용.ipynb"},{"이름":"T33_최종요인목록","경로":"3_상관관계_및_통계_분석/결과_표/T33_최종요인목록.csv","SHA256":"852178fd96433f9a263aed2cfd5a5c93ca66c74090ecfd07537c8774200944c0","대조":"빌드 스크립트 고정값과 일치(V0 목록 밖)","행수":40,"내용":"3단계 최종 요인 목록과 판정 등급(근거 화면)","출처":"결과 표"},{"이름":"T33c_A보충요인","경로":"3_상관관계_및_통계_분석/결과_표/T33c_A보충요인.csv","SHA256":"25a1c64cb5ef3aefed44b4b2eef726d251d0c8dd77562dd404e74e40da5e57c5","대조":"빌드 스크립트 고정값과 일치(V0 목록 밖)","행수":5,"내용":"3단계 A 자료 보충 요인(근거 화면)","출처":"결과 표"},{"이름":"T04a_시험지표_2024","경로":"4_머신러닝/결과_표/T04a_시험지표_2024.csv","SHA256":"9303af08dab134cdd17b54d2c2bf2e98b75de842e087d296b4de99665fb326d9","대조":"빌드 스크립트 고정값과 일치(V0 목록 밖)","행수":704,"내용":"2024 시험 상위 20% 포착(성능 문구)","출처":"결과 표"},{"이름":"T01a_분할_표본","경로":"4_머신러닝/결과_표/T01a_분할_표본.csv","SHA256":"78ac066bedee1fb4b99f0d88fa14896c6c42d6920a0e42af9b6a10a408bd9c7b","대조":"빌드 스크립트 고정값과 일치(V0 목록 밖)","행수":18,"내용":"분할별 화재·번진 건수(기준선·시험 표본 대조)","출처":"결과 표"}]},"categories":{"주거유형":["아파트","연립·다세대","다가구·다중","단독","상가주택","기타"],"층수3":["1층","2~5층","6층 이상"],"구조군":["철근콘크리트계","조적계","철골계","목조계","샌드위치패널","가설·경량","기타·혼합"],"지하층":["없음","있음","모름"]},"labels":{"기타":"기타 주택·비닐하우스·컨테이너·기숙사"},"category_def":{"주거유형":"장소_소 14개를 6군으로 묶음(아파트·주상복합 → 아파트, 연립·다세대·기타 공동주택 → 연립·다세대, 다가구·다중 → 다가구·다중, 단독·기타 단독 → 단독, 상가주택, 기타 주택·비닐하우스·컨테이너·기숙사 → 기타)","구조군":"C 자료 구조_조를 7군으로 묶음(철근콘크리트계, 조적계, 철골계, 목조계, 샌드위치패널, 가설·경량, 기타·혼합)","지하층":"지하층수 0 → 없음, 1 이상 → 있음, 빈칸 → 미상(기록 대리 범주)"},"m1":{"모형":"D1/M1/logit","알고리즘":"로지스틱 회귀(탄력망 벌점, 모든 범주를 넣고 학습한 뒤 기준 범주 표기로 바꿈. 예측값은 같다)","학습자료":"D1 2021–2022, 대전 제외(원인 '미상' 포함) 19,869건"},"v2b":{"cols":["주거유형","층수3","구조군","지하층","예측확률_최종M1(2023 보정)","예측확률_최종M1(원)","학습(2021–22 전국, 대전 제외) 건수","학습(2021–22 전국, 대전 제외) 번진 건수","전국 2021–24(대전 제외) 건수","전국 2021–24(대전 제외) 번진 건수","대전 2021–24 건수","대전 2021–24 번진 건수","유성구 2021–24 건수","유성구 2021–24 번진 건수","외삽 표시","점수표 총점","점수표 예측확률(2023 보정)","점수표 등급"],"rows":[["아파트","1층","철근콘크리트계","없음",0.30167364685659603,0.31556410958305003,14,1,24,2,0,0,0,0,null,8,0.31523999485994414,"높음"],["아파트","1층","철근콘크리트계","있음",0.23803945749562025,0.2505582608429219,10,1,26,2,0,0,0,0,null,8,0.31523999485994414,"높음"],["아파트","1층","철근콘크리트계","모름",0.28218183342459796,0.2956652520234867,36,6,87,10,0,0,0,0,null,8,0.31523999485994414,"높음"],["아파트","1층","조적계","없음",0.4186756887617905,0.4335494733574772,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["아파트","1층","조적계","있음",0.3424647237159506,0.3569130330493952,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["아파트","1층","조적계","모름",0.3954447330897859,0.4102044491801573,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["아파트","1층","철골계","없음",0.4978952526972655,0.5124304240515412,0,0,3,1,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["아파트","1층","철골계","있음",0.41762355531138723,0.4324966562901187,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["아파트","1층","철골계","모름",0.47350803921564594,0.48816127201623366,0,0,4,1,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["아파트","1층","목조계","없음",0.5686915506781165,0.5823140713315708,0,0,2,0,0,0,0,0,"학습 자료 없음(외삽)",13,0.6268442027840556,"매우 높음"],["아파트","1층","목조계","있음",0.48810152993065725,0.5027190158317169,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",13,0.6268442027840556,"매우 높음"],["아파트","1층","목조계","모름",0.5442813426292035,0.5582191208988293,0,0,2,0,0,0,0,0,"학습 자료 없음(외삽)",13,0.6268442027840556,"매우 높음"],["아파트","1층","샌드위치패널","없음",0.5018296552933343,0.5163286607389375,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["아파트","1층","샌드위치패널","있음",0.4214560738669936,0.4363309895542644,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["아파트","1층","샌드위치패널","모름",0.47741556066160884,0.4920440945622119,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["아파트","1층","가설·경량","없음",0.5111315461730673,0.5255380564732429,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["아파트","1층","가설·경량","있음",0.4305557602770804,0.44542756358433777,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["아파트","1층","가설·경량","모름",0.48666568829934664,0.5012286821616059,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["아파트","1층","기타·혼합","없음",0.4921888451105727,0.506773321314762,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["아파트","1층","기타·혼합","있음",0.41208209484081787,0.4269492698071994,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["아파트","1층","기타·혼합","모름",0.4678458602725012,0.4825317088441694,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["아파트","2~5층","철근콘크리트계","없음",0.14688265675527354,0.15623476711324363,166,28,319,48,12,2,0,0,null,5,0.17474049545673567,"보통"],["아파트","2~5층","철근콘크리트계","있음",0.11074086800776083,0.11839385010756569,224,31,432,64,7,0,1,0,null,5,0.17474049545673567,"보통"],["아파트","2~5층","철근콘크리트계","모름",0.12777586401972343,0.13623185973407825,438,66,846,126,20,2,1,0,null,5,0.17474049545673567,"보통"],["아파트","2~5층","조적계","없음",0.22295671569225725,0.2350423093493463,1,0,3,0,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["아파트","2~5층","조적계","있음",0.17187750812024347,0.18224681140739735,2,2,2,2,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["아파트","2~5층","조적계","모름",0.19597044952428794,0.20715279904870484,3,2,6,2,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["아파트","2~5층","철골계","없음",0.2831228096676602,0.2966631162272676,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["아파트","2~5층","철골계","있음",0.22220906627409237,0.23427285151700475,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["아파트","2~5층","철골계","모름",0.25095721843973157,0.2637222789447633,2,0,3,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["아파트","2~5층","목조계","없음",0.3442551078156348,0.3587053682448266,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["아파트","2~5층","목조계","있음",0.2752456537527202,0.28862822386854153,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["아파트","2~5층","목조계","모름",0.3078336282223902,0.32172551884600187,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["아파트","2~5층","샌드위치패널","없음",0.2863246514145338,0.29992635313499044,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","샌드위치패널","있음",0.22493855468502583,0.23708149812826004,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","샌드위치패널","모름",0.2539105192607587,0.2667464189917269,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","가설·경량","없음",0.2939814985327759,0.3077237064317355,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","가설·경량","있음",0.23148716431301425,0.24381489635562398,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","가설·경량","모름",0.2609843338297228,0.2739842718866721,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["아파트","2~5층","기타·혼합","없음",0.2785171018344898,0.2919663414223608,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["아파트","2~5층","기타·혼합","있음",0.2182920063678587,0.23023997630124945,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["아파트","2~5층","기타·혼합","모름",0.24671390227731338,0.2593747329225515,2,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["아파트","6층 이상","철근콘크리트계","없음",0.11484212411662657,0.12262750269983225,1020,97,2366,206,68,3,30,0,null,2,0.08874484381052647,"낮음"],["아파트","6층 이상","철근콘크리트계","있음",0.08593090968817178,0.09219308711945147,3876,392,8156,818,279,25,67,4,null,2,0.08874484381052647,"낮음"],["아파트","6층 이상","철근콘크리트계","모름",0.09256649203555559,0.09917876124356367,5073,499,10929,1047,352,28,102,4,null,2,0.08874484381052647,"낮음"],["아파트","6층 이상","조적계","없음",0.17720954769023434,0.18765138884433913,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["아파트","6층 이상","조적계","있음",0.13510196615581374,0.14383877180896285,0,0,2,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["아파트","6층 이상","조적계","모름",0.14477009746546596,0.15389922513017518,0,0,3,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["아파트","6층 이상","철골계","없음",0.2280895439638919,0.2401516853138882,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","철골계","있음",0.17658618765272202,0.18700530076480842,2,0,7,1,0,0,0,0,"드묾(학습 10건 미만)",6,0.2152595259623749,"보통"],["아파트","6층 이상","철골계","모름",0.18841537425000707,0.1992129532180142,2,0,8,1,0,0,0,0,"드묾(학습 10건 미만)",6,0.2152595259623749,"보통"],["아파트","6층 이상","목조계","없음",0.2813112197079321,0.2946080490523708,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["아파트","6층 이상","목조계","있음",0.22134592608795792,0.23321907003004116,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["아파트","6층 이상","목조계","모름",0.23512315092732664,0.24732472209802753,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["아파트","6층 이상","샌드위치패널","없음",0.23083790470399773,0.24297490175166742,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","샌드위치패널","있음",0.17886295723009488,0.18936473153410063,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","샌드위치패널","모름",0.19080066074369495,0.20167912772960536,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","가설·경량","없음",0.2374274781996088,0.2497388892553419,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","가설·경량","있음",0.18433702982882813,0.1950336153820382,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","가설·경량","모름",0.1965314400996248,0.20760007971325806,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["아파트","6층 이상","기타·혼합","없음",0.22414352851960045,0.23609600100737715,4,0,5,0,1,0,0,0,"드묾(학습 10건 미만)",5,0.17474049545673567,"보통"],["아파트","6층 이상","기타·혼합","있음",0.17332377659221415,0.18362275247785945,23,2,46,5,1,0,0,0,null,5,0.17474049545673567,"보통"],["아파트","6층 이상","기타·혼합","모름",0.1849956694764325,0.19567548715806726,27,2,51,5,2,0,0,0,null,5,0.17474049545673567,"보통"],["연립·다세대","1층","철근콘크리트계","없음",0.27866786028758334,0.29213529281927975,9,4,10,4,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["연립·다세대","1층","철근콘크리트계","있음",0.21836896764623107,0.23033156735125782,12,1,21,3,0,0,0,0,null,7,0.26218912686551304,"높음"],["연립·다세대","1층","철근콘크리트계","모름",0.25460535529016465,0.26748290299039323,29,7,47,11,0,0,0,0,null,7,0.26218912686551304,"높음"],["연립·다세대","1층","조적계","없음",0.3917527588150824,0.40656432522217345,2,1,8,5,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","1층","조적계","있음",0.31776369153918277,0.33190299068230433,4,0,9,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","1층","조적계","모름",0.3623190136547812,0.37687643883951416,8,3,20,7,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","1층","철골계","없음",0.46999674643362044,0.4847370201119846,1,0,1,0,1,0,1,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","철골계","있음",0.3907228085159453,0.40553012423261237,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","철골계","모름",0.43852937011049786,0.45330982710420775,2,0,2,0,1,0,1,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","목조계","없음",0.5411011386742628,0.5551441031823608,2,1,4,1,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["연립·다세대","1층","목조계","있음",0.460248769752114,0.4750391001111701,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["연립·다세대","1층","목조계","모름",0.5090714087718823,0.5234231068589467,2,1,5,2,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["연립·다세대","1층","샌드위치패널","없음",0.4739187735945467,0.488635717467223,2,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","샌드위치패널","있음",0.3944756765963465,0.4092978097535436,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","샌드위치패널","모름",0.4423877181783304,0.45715996126098046,2,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","가설·경량","없음",0.48320512294467255,0.4978596026851513,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","가설·경량","있음",0.40339900968355624,0.41824898559769663,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","가설·경량","모름",0.4515382395366576,0.46628377596446424,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["연립·다세대","1층","기타·혼합","없음",0.4643144042013068,0.4790852374396008,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["연립·다세대","1층","기타·혼합","있음",0.3853021377160476,0.4000847766957971,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["연립·다세대","1층","기타·혼합","모름",0.432945902473174,0.4477350196795182,2,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["연립·다세대","2~5층","철근콘크리트계","없음",0.1446301792714466,0.1538835083397126,1147,180,2265,335,33,4,4,0,null,4,0.14048311863853147,"보통"],["연립·다세대","2~5층","철근콘크리트계","있음",0.10897325172545323,0.11653506690546936,995,134,2074,252,44,8,2,0,null,4,0.14048311863853147,"보통"],["연립·다세대","2~5층","철근콘크리트계","모름",0.12777269038754424,0.1362278532153663,2338,342,4752,639,80,12,6,0,null,4,0.14048311863853147,"보통"],["연립·다세대","2~5층","조적계","없음",0.21983139286796696,0.2318232532870607,41,7,88,17,3,1,0,0,null,6,0.2152595259623749,"보통"],["연립·다세대","2~5층","조적계","있음",0.16931615115264295,0.17958553009493847,182,26,334,42,4,1,0,0,null,6,0.2152595259623749,"보통"],["연립·다세대","2~5층","조적계","모름",0.19596167065348025,0.20714212132146426,233,34,448,65,7,2,0,0,null,6,0.2152595259623749,"보통"],["연립·다세대","2~5층","철골계","없음",0.27944926246132407,0.2929144414365359,1,0,4,1,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","철골계","있음",0.21909134643209072,0.23106123632210374,4,2,4,2,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","철골계","모름",0.2509403578866376,0.2637024422965291,6,2,10,3,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","목조계","없음",0.3401537106805707,0.3545562506745601,1,0,2,1,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","2~5층","목조계","있음",0.27163672292651386,0.2849411739661081,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","2~5층","목조계","모름",0.3078046488886282,0.32169243617106474,2,0,3,1,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["연립·다세대","2~5층","샌드위치패널","없음",0.2826254571800598,0.2961532883032342,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","샌드위치패널","있음",0.22179317195616066,0.23384282113041036,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","샌드위치패널","모름",0.2538931247840867,0.26672598849279616,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","가설·경량","없음",0.29022242101392426,0.30389385591387635,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","가설·경량","있음",0.2282764660256679,0.2405124479502559,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","가설·경량","모름",0.2609656180881243,0.2739623765700943,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["연립·다세대","2~5층","기타·혼합","없음",0.27488107298438214,0.2882534181156888,4,1,7,1,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["연립·다세대","2~5층","기타·혼합","있음",0.21521443653312178,0.22706769340223654,9,3,17,3,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["연립·다세대","2~5층","기타·혼합","모름",0.2466977906696743,0.2593557312352544,13,4,26,4,0,0,0,0,null,7,0.26218912686551304,"높음"],["연립·다세대","6층 이상","철근콘크리트계","없음",0.09245821350649544,0.09911102053575205,182,12,394,19,2,0,0,0,null,1,0.06991831058908535,"낮음"],["연립·다세대","6층 이상","철근콘크리트계","있음",0.06867681317665424,0.07394530879379574,234,12,483,20,13,0,5,0,null,1,0.06991831058908535,"낮음"],["연립·다세대","6층 이상","철근콘크리트계","모름",0.07976621217645447,0.08568100728600615,449,25,943,41,15,0,5,0,null,1,0.06991831058908535,"낮음"],["연립·다세대","6층 이상","조적계","없음",0.14494484399569788,0.15416504132320444,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["연립·다세대","6층 이상","조적계","있음",0.10932959018518622,0.1168761506024453,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["연립·다세대","6층 이상","조적계","모름",0.12594279312378576,0.1342714429841126,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["연립·다세대","6층 이상","철골계","없음",0.18898470996827826,0.19991756125668209,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","철골계","있음",0.14441213758506835,0.15360929251768882,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","철골계","모름",0.16520947396041524,0.17521841674665595,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","목조계","없음",0.23624747716130595,0.2486269821124188,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["연립·다세대","6층 이상","목조계","있음",0.18308384274118297,0.193808496741211,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["연립·다세대","6층 이상","목조계","모름",0.20789723184468256,0.21939670892023058,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["연립·다세대","6층 이상","샌드위치패널","없음",0.1913952361253463,0.20241131612787736,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","샌드위치패널","있음",0.146358601285341,0.15563967026679762,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","샌드위치패널","모름",0.16737279139230377,0.17746536885911818,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","가설·경량","없음",0.19718810328130568,0.2083999237779756,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","가설·경량","있음",0.1510475249793171,0.16052758252258958,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","가설·경량","모름",0.1725776163885234,0.18286776347854028,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["연립·다세대","6층 이상","기타·혼합","없음",0.18552944846695799,0.19634116102509844,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["연립·다세대","6층 이상","기타·혼합","있음",0.1416268587075941,0.15070258739011658,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["연립·다세대","6층 이상","기타·혼합","모름",0.16211113105018837,0.17199872364583138,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","1층","철근콘크리트계","없음",0.24493889473202246,0.25763750910034766,8,2,17,3,0,0,0,0,"드묾(학습 10건 미만)",6,0.2152595259623749,"보통"],["다가구·다중","1층","철근콘크리트계","있음",0.19001580527561324,0.20105910457333523,3,0,12,2,0,0,0,0,"드묾(학습 10건 미만)",6,0.2152595259623749,"보통"],["다가구·다중","1층","철근콘크리트계","모름",0.23083055623160909,0.24311173704756428,15,3,36,6,0,0,0,0,null,6,0.2152595259623749,"보통"],["다가구·다중","1층","조적계","없음",0.3509966171092803,0.36553159491729814,21,8,48,18,1,1,0,0,null,8,0.31523999485994414,"높음"],["다가구·다중","1층","조적계","있음",0.28114706222041536,0.2946639581364016,10,1,19,3,0,0,0,0,null,8,0.31523999485994414,"높음"],["다가구·다중","1층","조적계","모름",0.3331210959866807,0.34740597257128575,39,13,85,27,1,1,0,0,null,8,0.31523999485994414,"높음"],["다가구·다중","1층","철골계","없음",0.4268124724431186,0.44168681548358485,0,0,2,1,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","철골계","있음",0.35001215853078455,0.3645376539938358,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","철골계","모름",0.4072113196881695,0.4220078680364022,0,0,5,1,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","목조계","없음",0.49751640738240693,0.5120549678341136,7,1,16,6,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["다가구·다중","1층","목조계","있음",0.4172550314877211,0.4321278597739071,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["다가구·다중","1층","목조계","모름",0.4770841086604556,0.491718805126661,10,3,24,9,0,0,0,0,null,11,0.5002318832609158,"매우 높음"],["다가구·다중","1층","샌드위치패널","없음",0.4306669580899077,0.4455386591373521,2,2,4,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["다가구·다중","1층","샌드위치패널","있음",0.3536009381493397,0.3681603526719454,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["다가구·다중","1층","샌드위치패널","모름",0.41100071435948243,0.42580397575967777,3,2,5,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["다가구·다중","1층","가설·경량","없음",0.43981433240112083,0.4546723525333093,0,0,1,1,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","가설·경량","있음",0.3621526501949197,0.37678572652069686,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","가설·경량","모름",0.42000260001456224,0.4348145075569,0,0,1,1,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["다가구·다중","1층","기타·혼합","없음",0.4212372754039384,0.43611213755265127,0,0,2,1,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["다가구·다중","1층","기타·혼합","있음",0.3448366228121286,0.3593100472774178,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["다가구·다중","1층","기타·혼합","모름",0.40173422216984056,0.4165178235809664,1,0,3,1,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["다가구·다중","2~5층","철근콘크리트계","없음",0.12963563296833192,0.1382157833285722,760,104,1606,214,287,25,75,6,null,3,0.11203008869538339,"보통"],["다가구·다중","2~5층","철근콘크리트계","있음",0.0972442480700874,0.10418978139020549,684,76,1490,158,84,8,12,0,null,3,0.11203008869538339,"보통"],["다가구·다중","2~5층","철근콘크리트계","모름",0.11208339980375151,0.11977932102348196,1625,203,3457,425,388,34,89,6,null,3,0.11203008869538339,"보통"],["다가구·다중","2~5층","조적계","없음",0.1988943839803885,0.21023545505905755,112,22,237,50,5,0,0,0,null,5,0.17474049545673567,"보통"],["다가구·다중","2~5층","조적계","있음",0.15222878496602382,0.1618132472864357,545,83,1029,161,10,3,0,0,null,5,0.17474049545673567,"보통"],["다가구·다중","2~5층","조적계","모름",0.17361931082446494,0.18401155747582948,692,115,1346,228,15,3,0,0,null,5,0.17474049545673567,"보통"],["다가구·다중","2~5층","철골계","없음",0.25472690116548163,0.2676602925698764,25,9,44,15,0,0,0,0,null,7,0.26218912686551304,"높음"],["다가구·다중","2~5층","철골계","있음",0.19820650681167665,0.2095246144526373,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","철골계","모름",0.22412611041295666,0.23618833970156664,26,9,48,16,0,0,0,0,null,7,0.26218912686551304,"높음"],["다가구·다중","2~5층","목조계","없음",0.3124341363103984,0.3264869598144777,5,1,10,2,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["다가구·다중","2~5층","목조계","있음",0.24736322544160813,0.2601163631099049,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["다가구·다중","2~5층","목조계","모름",0.2772181681922757,0.29057163642663647,7,2,12,3,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["다가구·다중","2~5층","샌드위치패널","없음",0.2577247032935464,0.270728978787973,1,0,1,0,1,0,1,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","샌드위치패널","있음",0.20071847967236572,0.21212003583451355,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","샌드위치패널","모름",0.22686152229164674,0.2390014946343542,3,0,4,1,1,0,1,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","가설·경량","없음",0.26490459561124624,0.27807282287864277,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","가설·경량","있음",0.20675307847421937,0.21835053027439993,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","가설·경량","모름",0.23342292487676652,0.24574427599456078,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",7,0.26218912686551304,"높음"],["다가구·다중","2~5층","기타·혼합","없음",0.2504194368078778,0.26324845011749765,4,0,12,1,0,0,0,0,"드묾(학습 10건 미만)",6,0.2152595259623749,"보통"],["다가구·다중","2~5층","기타·혼합","있음",0.19460496151338744,0.2058014542128765,18,3,31,4,1,0,0,0,null,6,0.2152595259623749,"보통"],["다가구·다중","2~5층","기타·혼합","모름",0.22019993402959057,0.23214837070706548,23,3,48,7,1,0,0,0,null,6,0.2152595259623749,"보통"],["다가구·다중","6층 이상","철근콘크리트계","없음",0.07218931155056957,0.07769476309532355,16,1,34,2,1,0,1,0,null,0,0.05484530171978728,"낮음"],["다가구·다중","6층 이상","철근콘크리트계","있음",0.053270587248508326,0.0575696304934966,6,0,27,1,0,0,0,0,"드묾(학습 10건 미만)",0,0.05484530171978728,"낮음"],["다가구·다중","6층 이상","철근콘크리트계","모름",0.06653617107942979,0.07168145570210321,23,1,65,4,1,0,1,0,null,0,0.05484530171978728,"낮음"],["다가구·다중","6층 이상","조적계","없음",0.1148162229806998,0.12267954349137491,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",2,0.08874484381052647,"낮음"],["다가구·다중","6층 이상","조적계","있음",0.08575985633125051,0.09206638356648321,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",2,0.08874484381052647,"낮음"],["다가구·다중","6층 이상","조적계","모름",0.10613591119743007,0.11353474871786645,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",2,0.08874484381052647,"낮음"],["다가구·다중","6층 이상","철골계","없음",0.15152144645509166,0.16107775740392144,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","철골계","있음",0.11437750675818176,0.12221881596897419,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","철골계","모름",0.14042734431571163,0.14947226747465558,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","목조계","없음",0.19188041930942001,0.20298559072029057,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["다가구·다중","6층 이상","목조계","있음",0.14655317700395604,0.15589689156918657,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["다가구·다중","6층 이상","목조계","모름",0.17834522940977748,0.18892553665933068,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["다가구·다중","6층 이상","샌드위치패널","없음",0.15355549174438066,0.16319740561487997,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","샌드위치패널","있음",0.1159811463253584,0.1239027008382095,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","샌드위치패널","모름",0.14233296547127985,0.15146191140081217,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","가설·경량","없음",0.15845428099291,0.1682989765866743,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","가설·경량","있음",0.11985110410361668,0.12796391459019515,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","가설·경량","모름",0.14692478721578178,0.15625312081477805,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["다가구·다중","6층 이상","기타·혼합","없음",0.1486103769315318,0.15804272732639552,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["다가구·다중","6층 이상","기타·혼합","있음",0.11208570046913893,0.11981130904030109,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["다가구·다중","6층 이상","기타·혼합","모름",0.13770105626249562,0.14662445729997484,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",3,0.11203008869538339,"보통"],["단독","1층","철근콘크리트계","없음",0.34617821289702505,0.3606654940470405,247,74,497,158,9,4,2,2,null,8,0.31523999485994414,"높음"],["단독","1층","철근콘크리트계","있음",0.27687845927976334,0.29030960157254854,42,13,82,25,2,0,0,0,null,8,0.31523999485994414,"높음"],["단독","1층","철근콘크리트계","모름",0.3396224808908038,0.35402628203632147,474,138,942,278,13,4,3,2,null,8,0.31523999485994414,"높음"],["단독","1층","조적계","없음",0.46885225042595685,0.48359898832075443,1394,704,2653,1290,57,26,11,7,null,10,0.43586532379469517,"높음"],["단독","1층","조적계","있음",0.38962944034583746,0.40443209088338633,104,34,206,80,6,0,1,0,null,10,0.43586532379469517,"높음"],["단독","1층","조적계","모름",0.4614988555075377,0.476268601616551,2329,1136,4450,2119,70,27,13,7,null,10,0.43586532379469517,"높음"],["단독","1층","철골계","없음",0.5486061643618821,0.5625427593223281,294,159,587,311,2,1,0,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","철골계","있음",0.4677754873313823,0.4825281647312294,11,8,15,10,1,0,1,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","철골계","모름",0.5411980326382075,0.5552258366352232,423,226,866,453,3,1,1,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","목조계","없음",0.6177418176037974,0.6304240448970639,821,527,1490,936,3,2,1,1,null,13,0.6268442027840556,"매우 높음"],["단독","1층","목조계","있음",0.5388855113514294,0.5529587192976305,29,18,51,28,0,0,0,0,null,13,0.6268442027840556,"매우 높음"],["단독","1층","목조계","모름",0.6105951500171851,0.6234173453434328,1314,834,2441,1517,4,3,1,1,null,13,0.6268442027840556,"매우 높음"],["단독","1층","샌드위치패널","없음",0.5525003471009956,0.5663793760277379,284,158,486,284,1,0,0,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","샌드위치패널","있음",0.4716954752777455,0.48642586781851466,9,8,16,12,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["단독","1층","샌드위치패널","모름",0.545099212483984,0.5590725231475361,431,242,747,429,2,0,0,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","가설·경량","없음",0.5616824948257981,0.57541943085677,37,19,66,35,0,0,0,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","가설·경량","있음",0.48097808960911703,0.4956484710075028,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["단독","1층","가설·경량","모름",0.5543014777098025,0.5681398083265923,54,31,101,60,0,0,0,0,null,12,0.5645907580041403,"매우 높음"],["단독","1층","기타·혼합","없음",0.5429470329066497,0.5569643963767757,133,72,240,132,6,3,0,0,null,11,0.5002318832609158,"매우 높음"],["단독","1층","기타·혼합","있음",0.4620965859482627,0.47687830061945086,7,5,15,7,2,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["단독","1층","기타·혼합","모름",0.5355303572284353,0.5496344081760982,224,127,439,244,8,3,0,0,null,11,0.5002318832609158,"매우 높음"],["단독","2~5층","철근콘크리트계","없음",0.2016611884842587,0.21309758931263692,410,101,786,183,24,3,10,1,null,5,0.17474049545673567,"보통"],["단독","2~5층","철근콘크리트계","있음",0.1544616898889748,0.1641425322890196,255,27,553,70,18,2,1,0,null,5,0.17474049545673567,"보통"],["단독","2~5층","철근콘크리트계","모름",0.18665797603393244,0.19754197205781415,804,164,1613,315,43,5,11,1,null,5,0.17474049545673567,"보통"],["단독","2~5층","조적계","없음",0.296319699479965,0.31011640425042747,361,104,730,208,25,4,2,0,null,7,0.26218912686551304,"높음"],["단독","2~5층","조적계","있음",0.23344564564335463,0.245838386064497,273,52,531,99,21,3,0,0,null,7,0.26218912686551304,"높음"],["단독","2~5층","조적계","모름",0.2763819013312403,0.2897416641713945,800,209,1556,400,46,7,2,0,null,7,0.26218912686551304,"높음"],["단독","2~5층","철골계","없음",0.36699155536390404,0.38165908515793096,106,51,204,99,3,2,0,0,null,9,0.3735898187752398,"높음"],["단독","2~5층","철골계","있음",0.2954189298963213,0.30919985647405446,5,2,8,3,1,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["단독","2~5층","철골계","모름",0.3443363745587923,0.358732804454315,144,68,277,134,4,2,0,0,null,9,0.3735898187752398,"높음"],["단독","2~5층","목조계","없음",0.4352990562401746,0.4501622311861086,100,45,203,90,2,1,1,0,null,10,0.43586532379469517,"높음"],["단독","2~5층","목조계","있음",0.3579387232141966,0.3725339990858564,9,4,17,7,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["단독","2~5층","목조계","모름",0.4108549844812858,0.4256435573074442,140,61,293,126,2,1,1,0,null,10,0.43586532379469517,"높음"],["단독","2~5층","샌드위치패널","없음",0.37065450829944663,0.3853481036862326,19,10,33,21,0,0,0,0,null,9,0.3735898187752398,"높음"],["단독","2~5층","샌드위치패널","있음",0.29870467817189034,0.31254257121255946,4,2,4,2,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["단독","2~5층","샌드위치패널","모름",0.34788207297509305,0.36231442124163604,32,15,53,29,0,0,0,0,null,9,0.3735898187752398,"높음"],["단독","2~5층","가설·경량","없음",0.3793750442707313,0.3941234162493547,3,2,3,2,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["단독","2~5층","가설·경량","있음",0.3065571457996094,0.32052465331321267,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["단독","2~5층","가설·경량","모름",0.3563330296451684,0.3708439977767867,4,2,5,3,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["단독","2~5층","기타·혼합","없음",0.36170558401838115,0.3763322850934435,11,4,23,7,3,0,0,0,null,8,0.31523999485994414,"높음"],["단독","2~5층","기타·혼합","있음",0.2906903501873025,0.3043864443728854,9,1,13,1,1,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["단독","2~5층","기타·혼합","모름",0.33922378474364734,0.35356534707730825,26,5,44,9,4,0,0,0,null,8,0.31523999485994414,"높음"],["단독","6층 이상","철근콘크리트계","없음",0.12127205142229114,0.12940349120569639,5,0,10,1,0,0,0,0,"드묾(학습 10건 미만)",2,0.08874484381052647,"낮음"],["단독","6층 이상","철근콘크리트계","있음",0.09085608542363281,0.09741526342703234,5,0,10,1,0,0,0,0,"드묾(학습 10건 미만)",2,0.08874484381052647,"낮음"],["단독","6층 이상","철근콘크리트계","모름",0.10816943147807806,0.11562483748834003,10,0,20,2,0,0,0,0,null,2,0.08874484381052647,"낮음"],["단독","6층 이상","조적계","없음",0.18662468187683445,0.19746330331307954,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",4,0.14048311863853147,"보통"],["단독","6층 이상","조적계","있음",0.14254087641044047,0.15164783576797686,0,0,1,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["단독","6층 이상","조적계","모름",0.1676440099860353,0.1777391901727981,2,1,4,1,0,0,0,0,"드묾(학습 10건 미만)",4,0.14048311863853147,"보통"],["단독","6층 이상","철골계","없음",0.23967073555702217,0.25212571389166605,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","철골계","있음",0.18597326583524346,0.1967889760930178,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","철골계","모름",0.21656046136623008,0.2283127346652138,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","목조계","없음",0.2948883093256473,0.3085388784435039,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["단독","6층 이상","목조계","있음",0.2326542644885463,0.24492279288350427,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["단독","6층 이상","목조계","모름",0.2681156916877852,0.28117509797334905,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["단독","6층 이상","샌드위치패널","없음",0.24252903122291955,0.2550576615099749,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","샌드위치패널","있음",0.18835233154431913,0.19925134297370223,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","샌드위치패널","모름",0.2192130302726149,0.23104315720560978,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","가설·경량","없음",0.2493791870943305,0.26207896278623827,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","가설·경량","있음",0.19407036929608082,0.20516540790246438,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","가설·경량","모름",0.2255772385357822,0.23758933448251957,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["단독","6층 이상","기타·혼합","없음",0.23556559538510852,0.2479124661507906,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["단독","6층 이상","기타·혼합","있음",0.18256342897026842,0.19325794545840383,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["단독","6층 이상","기타·혼합","모름",0.21275382916238328,0.22439229185221773,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["상가주택","1층","철근콘크리트계","없음",0.3425202991151,0.35696920594574544,3,1,5,1,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","1층","철근콘크리트계","있음",0.2736463302569801,0.2870106656358088,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","1층","철근콘크리트계","모름",0.3305756423975298,0.3448453391340652,5,1,9,1,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","1층","조적계","없음",0.4648196279500283,0.4795879000617061,8,1,13,4,2,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["상가주택","1층","조적계","있음",0.3857833031930092,0.4005682896992902,2,1,2,1,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["상가주택","1층","조적계","모름",0.45118886398013286,0.465969729404965,12,3,20,7,2,0,0,0,null,10,0.43586532379469517,"높음"],["상가주택","1층","철골계","없음",0.5445909034717764,0.5585851591292018,2,1,4,2,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","철골계","있음",0.46374404013228687,0.47851772803350295,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","철골계","모름",0.5306993263574576,0.5448365033757321,2,1,5,2,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","목조계","없음",0.6139087333634511,0.6266730056179467,1,0,2,1,0,0,0,0,"드묾(학습 10건 미만)",13,0.6268442027840556,"매우 높음"],["상가주택","1층","목조계","있음",0.5348570955402836,0.5489839294084763,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",13,0.6268442027840556,"매우 높음"],["상가주택","1층","목조계","모름",0.600369649652414,0.6133749443271785,2,0,5,2,0,0,0,0,"드묾(학습 10건 미만)",13,0.6268442027840556,"매우 높음"],["상가주택","1층","샌드위치패널","없음",0.5484912170695878,0.5624294866935585,0,0,1,1,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","샌드위치패널","있음",0.46765992974110404,0.4824132363681006,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","샌드위치패널","모름",0.5346048411599791,0.5486920655860158,0,0,1,1,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","가설·경량","없음",0.5576897711382224,0.5714895864800643,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","가설·경량","있음",0.4769348220053756,0.4916325892068741,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","가설·경량","모름",0.5438224625856141,0.5577852636913385,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["상가주택","1층","기타·혼합","없음",0.5389237403864262,0.5529964310034353,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["상가주택","1층","기타·혼합","있음",0.45807195772403186,0.47287191111927235,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["상가주택","1층","기타·혼합","모름",0.5250276502120386,0.5392344129627175,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["상가주택","2~5층","철근콘크리트계","없음",0.19154475838914667,0.2026345897181875,157,41,342,78,18,3,2,0,null,5,0.17474049545673567,"보통"],["상가주택","2~5층","철근콘크리트계","있음",0.14629204027103465,0.1556217315339848,208,34,445,71,16,4,0,0,null,5,0.17474049545673567,"보통"],["상가주택","2~5층","철근콘크리트계","모름",0.1684909468040797,0.17868659023290015,393,84,853,163,34,7,2,0,null,5,0.17474049545673567,"보통"],["상가주택","2~5층","조적계","없음",0.28309590710716137,0.2966411439602174,33,8,73,23,1,0,0,0,null,7,0.26218912686551304,"높음"],["상가주택","2~5층","조적계","있음",0.22216634675547875,0.2342335476896092,33,8,68,16,3,1,0,0,null,7,0.26218912686551304,"높음"],["상가주택","2~5층","조적계","모름",0.25207677950976004,0.26487330516493074,80,20,164,46,4,1,0,0,null,7,0.26218912686551304,"높음"],["상가주택","2~5층","철골계","없음",0.35215533438668634,0.3666898622615543,9,2,25,9,1,1,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["상가주택","2~5층","철골계","있음",0.28221962819428736,0.29574777774789307,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["상가주택","2~5층","철골계","모름",0.3165696703056504,0.33059652289052194,12,3,31,13,1,1,0,0,null,9,0.3735898187752398,"높음"],["상가주택","2~5층","목조계","없음",0.4194923369671819,0.43435447411229827,1,1,3,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["상가주택","2~5층","목조계","있음",0.3432747604393398,0.3577204489752299,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["상가주택","2~5층","목조계","모름",0.3807299997190599,0.39538505822443504,2,2,5,3,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["상가주택","2~5층","샌드위치패널","없음",0.35575147207513086,0.3703188625346692,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["상가주택","2~5층","샌드위치패널","있음",0.2854165171882278,0.29900643801130655,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["상가주택","2~5층","샌드위치패널","모름",0.3199636274692587,0.3340380909843061,1,0,2,0,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["상가주택","2~5층","가설·경량","없음",0.3643196385581327,0.3789581669030816,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["상가주택","2~5층","가설·경량","있음",0.2930619376876242,0.3067932768777296,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["상가주택","2~5층","가설·경량","모름",0.32806462680326764,0.3422460743327882,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["상가주택","2~5층","기타·혼합","없음",0.3469687133130741,0.36145268976548806,3,0,4,0,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","2~5층","기타·혼합","있음",0.2776212263941832,0.2910577739536044,3,1,5,3,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","2~5층","기타·혼합","모름",0.3116809752685393,0.32563632980336327,6,1,9,3,0,0,0,0,"드묾(학습 10건 미만)",8,0.31523999485994414,"높음"],["상가주택","6층 이상","철근콘크리트계","없음",0.11181180124655424,0.11952502342051176,4,0,9,0,1,0,0,0,"드묾(학습 10건 미만)",2,0.08874484381052647,"낮음"],["상가주택","6층 이상","철근콘크리트계","있음",0.08344119353779143,0.08961541795206145,14,1,20,1,0,0,0,0,null,2,0.08874484381052647,"낮음"],["상가주택","6층 이상","철근콘크리트계","모름",0.08974577302862762,0.0962619969450504,18,1,29,1,1,0,0,0,null,2,0.08874484381052647,"낮음"],["상가주택","6층 이상","조적계","없음",0.17346907702479572,0.18390874949107666,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["상가주택","6층 이상","조적계","있음",0.13177493439502969,0.14045808696552498,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["상가주택","6층 이상","조적계","모름",0.1410402994238666,0.1501137897489809,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",4,0.14048311863853147,"보통"],["상가주택","6층 이상","철골계","없음",0.22418459255768936,0.23631843723834,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","철골계","있음",0.17284992732876234,0.18326601908549206,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","철골계","모름",0.18425763071296833,0.19505544534168048,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","목조계","없음",0.2775772769963361,0.29102265068586475,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["상가주택","6층 이상","목조계","있음",0.21744323126429063,0.22937803823533348,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["상가주택","6층 이상","목조계","모름",0.23080635253807852,0.2430768410021182,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["상가주택","6층 이상","샌드위치패널","없음",0.22693366045937638,0.23914645166538312,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","샌드위치패널","있음",0.17511158747763964,0.18561346435389478,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","샌드위치패널","모름",0.18662760369580336,0.19750968375644773,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","가설·경량","없음",0.23352870477498194,0.245925700880312,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","가설·경량","있음",0.18055234046442348,0.19125664200714812,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","가설·경량","모름",0.1923248658667698,0.2034053217567401,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["상가주택","6층 이상","기타·혼합","없음",0.22023920451344195,0.23225750460119252,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["상가주택","6층 이상","기타·혼합","있음",0.16961045975036634,0.17990198563129284,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["상가주택","6층 이상","기타·혼합","모름",0.18086129191993872,0.19153654540238166,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",5,0.17474049545673567,"보통"],["기타","1층","철근콘크리트계","없음",0.4644321361001406,0.47920237524783943,9,5,28,16,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["기타","1층","철근콘크리트계","있음",0.3854142495320017,0.4001974382279524,2,1,3,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["기타","1층","철근콘크리트계","모름",0.4586369838387716,0.4734258950829875,18,10,46,24,0,0,0,0,null,10,0.43586532379469517,"높음"],["기타","1층","조적계","없음",0.5911246099015286,0.6043469501901927,50,38,92,61,1,1,0,0,null,12,0.5645907580041403,"매우 높음"],["기타","1층","조적계","있음",0.511122872300914,0.5255294734008756,3,3,5,3,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["기타","1층","조적계","모름",0.5854051532385577,0.5987270515240081,87,60,155,98,2,2,0,0,null,12,0.5645907580041403,"매우 높음"],["기타","1층","철골계","없음",0.6656130299932207,0.6771547094698366,18,11,41,27,0,0,0,0,null,14,0.6851603093573689,"매우 높음"],["기타","1층","철골계","있음",0.5900790028848937,0.6033211300269647,1,0,1,0,0,0,0,0,"드묾(학습 10건 미만)",14,0.6851603093573689,"매우 높음"],["기타","1층","철골계","모름",0.6602958748519859,0.6719688059771911,33,22,68,42,0,0,0,0,null,14,0.6851603093573689,"매우 높음"],["기타","1층","목조계","없음",0.7257853851142146,0.7356099907773559,30,20,68,46,2,2,0,0,null,15,0.7381695699097202,"매우 높음"],["기타","1층","목조계","있음",0.6568359596960268,0.6686024140386084,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",15,0.7381695699097202,"매우 높음"],["기타","1층","목조계","모름",0.7209932869847301,0.7309611967428216,53,36,117,83,2,2,0,0,null,15,0.7381695699097202,"매우 높음"],["기타","1층","샌드위치패널","없음",0.6691066271518556,0.6805569443990093,66,48,131,89,1,1,0,0,null,14,0.6851603093573689,"매우 높음"],["기타","1층","샌드위치패널","있음",0.5938802596187148,0.6070499279912812,0,0,2,2,0,0,0,0,"학습 자료 없음(외삽)",14,0.6851603093573689,"매우 높음"],["기타","1층","샌드위치패널","모름",0.6638150166712048,0.6753976497963519,111,79,210,147,1,1,0,0,null,14,0.6851603093573689,"매우 높음"],["기타","1층","가설·경량","없음",0.6772936453122663,0.6885256946319408,262,183,482,340,8,5,2,1,null,14,0.6851603093573689,"매우 높음"],["기타","1층","가설·경량","있음",0.602823710150431,0.615817226988051,6,4,9,7,1,1,0,0,"드묾(학습 10건 미만)",14,0.6851603093573689,"매우 높음"],["기타","1층","가설·경량","모름",0.672064267278446,0.6834309599834556,386,269,727,502,9,6,2,1,null,14,0.6851603093573689,"매우 높음"],["기타","1층","기타·혼합","없음",0.6605130619989584,0.6721861812629113,24,17,50,38,0,0,0,0,null,13,0.6268442027840556,"매우 높음"],["기타","1층","기타·혼합","있음",0.5845460674577505,0.5978910671768752,2,1,4,1,0,0,0,0,"드묾(학습 10건 미만)",13,0.6268442027840556,"매우 높음"],["기타","1층","기타·혼합","모름",0.655159700481653,0.6669624431209893,37,26,83,59,0,0,0,0,null,13,0.6268442027840556,"매우 높음"],["기타","2~5층","철근콘크리트계","없음",0.2848316110778617,0.29841144858847507,78,15,160,35,2,0,0,0,null,7,0.26218912686551304,"높음"],["기타","2~5층","철근콘크리트계","있음",0.22364154575260664,0.23575259867388512,73,14,151,27,1,0,0,0,null,7,0.26218912686551304,"높음"],["기타","2~5층","철근콘크리트계","모름",0.2613032163319895,0.27432510004551275,177,37,357,79,3,0,0,0,null,7,0.26218912686551304,"높음"],["기타","2~5층","조적계","없음",0.3989578596983466,0.41378462619748574,8,4,17,8,0,0,0,0,"드묾(학습 10건 미만)",9,0.3735898187752398,"높음"],["기타","2~5층","조적계","있음",0.32437931527550856,0.33860024806902456,12,5,23,7,0,0,0,0,null,9,0.3735898187752398,"높음"],["기타","2~5층","조적계","모름",0.37034031887509156,0.38494302170328226,23,11,46,18,0,0,0,0,null,9,0.3735898187752398,"높음"],["기타","2~5층","철골계","없음",0.4774555483813971,0.4921393188679273,6,1,14,5,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","철골계","있음",0.39792205822974175,0.41274553272458203,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","철골계","모름",0.44698027352477904,0.46172607615211003,9,4,19,9,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","목조계","없음",0.5484698224125281,0.5623987901441746,3,2,5,4,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["기타","2~5층","목조계","있음",0.4676963295591583,0.48243879284864494,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",12,0.5645907580041403,"매우 높음"],["기타","2~5층","목조계","모름",0.5175597516916262,0.5318078868713698,3,2,5,4,0,0,0,0,"드묾(학습 10건 미만)",12,0.5645907580041403,"매우 높음"],["기타","2~5층","샌드위치패널","없음",0.48138048002506,0.496037485654398,5,3,11,9,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","샌드위치패널","있음",0.40169592919029556,0.4165307267337962,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","샌드위치패널","모름",0.4508495149448885,0.4655831243295844,7,4,15,11,0,0,0,0,"드묾(학습 10건 미만)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","가설·경량","없음",0.49067001375297575,0.5052565220820505,11,9,17,14,0,0,0,0,null,11,0.5002318832609158,"매우 높음"],["기타","2~5층","가설·경량","있음",0.4106656949079568,0.4255200187022894,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",11,0.5002318832609158,"매우 높음"],["기타","2~5층","가설·경량","모름",0.4600217436215992,0.47471927998778674,16,9,27,18,0,0,0,0,null,11,0.5002318832609158,"매우 높음"],["기타","2~5층","기타·혼합","없음",0.47176735115625673,0.4864866990976772,2,2,3,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["기타","2~5층","기타·혼합","있음",0.39246950573194417,0.4072733436788221,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",10,0.43586532379469517,"높음"],["기타","2~5층","기타·혼합","모름",0.4413792089468452,0.4561394578544967,3,2,4,2,0,0,0,0,"드묾(학습 10건 미만)",10,0.43586532379469517,"높음"],["기타","6층 이상","철근콘크리트계","없음",0.19683781974293052,0.2080110610325827,4,0,10,0,0,0,0,0,"드묾(학습 10건 미만)",4,0.14048311863853147,"보통"],["기타","6층 이상","철근콘크리트계","있음",0.15083081576251828,0.16028257638898047,16,0,46,4,0,0,0,0,null,4,0.14048311863853147,"보통"],["기타","6층 이상","철근콘크리트계","모름",0.16003221655860073,0.16982827331770092,20,0,59,4,0,0,0,0,null,4,0.14048311863853147,"보통"],["기타","6층 이상","조적계","없음",0.28917529050327423,0.3026995947780175,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["기타","6층 이상","조적계","있음",0.22782514614769886,0.23994275624545,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["기타","6층 이상","조적계","모름",0.24009517501881394,0.2524941239519635,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",6,0.2152595259623749,"보통"],["기타","6층 이상","철골계","없음",0.3582890574730069,0.37272695743173934,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","철골계","있음",0.28829561807934057,0.30180386157598615,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","철골계","모름",0.30229430595807383,0.3159884807471368,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","목조계","없음",0.42533235033990124,0.44004105414373546,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["기타","6층 이상","목조계","있음",0.3494235334167791,0.36378153739612723,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["기타","6층 이상","목조계","모름",0.3646052968014035,0.3790334407456489,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",9,0.3735898187752398,"높음"],["기타","6층 이상","샌드위치패널","없음",0.36187740203511387,0.37634462770924115,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","샌드위치패널","있음",0.2915045363851671,0.305070810480546,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","샌드위치패널","모름",0.3055791095151565,0.3193255739262851,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","가설·경량","없음",0.3704231544189372,0.3849532979276972,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","가설·경량","있음",0.2991748425564942,0.31287364444237203,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","가설·경량","모름",0.3134245049289828,0.32728957513943713,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",8,0.31523999485994414,"높음"],["기타","6층 이상","기타·혼합","없음",0.3531119592435385,0.36750449571879185,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["기타","6층 이상","기타·혼합","있음",0.2836782073827358,0.2971002487737313,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"],["기타","6층 이상","기타·혼합","모름",0.2975649577548964,0.3111810981627434,0,0,0,0,0,0,0,0,"학습 자료 없음(외삽)",7,0.26218912686551304,"높음"]],"가중기준":"같은 주거유형·층수3의 학습 분포"},"baseline":{"비율":0.24778018858468437,"예측합":9978.355974493825,"화재":40271,"정의":"같은 40,271건(전국(대전 제외) 2021–24 주거화재, D1: 지역·층수 기록이 있는 화재, 원인 '미상' 포함)에 대한 최종 M1(2023 보정) 예측 확률의 평균","출처":"V2 '전국 2021–24(대전 제외) 건수' × '예측확률_최종M1(2023 보정)'의 합 ÷ 건수 합. 건수 합은 V2b '모름' 행 합·4단계 T01a a_D1 학습·검증·시험 합과 같다","관측":{"번진":10157,"화재":40271,"비율":0.25221623500782203,"정의":"같은 40,271건의 관측 확대율(참고, 측정값)"}},"totals":{"학습":[19869,5293],"전국":[40271,10157],"대전":[1142,155],"유성구":[242,22]},"v1":{"설명":"M1(건물 정보) 정수 점수표. 화재가 났을 때 발화지점 밖으로 번질 확률(연관 기반 예측, 원인 효과 아님).","학습자료":"D1(2021–2022, 대전 제외, 원인 '미상' 포함) 19,869건","변수":["구조군","층수3","주거유형"],"기준범주":{"구조군":"철근콘크리트계","층수3":"6층 이상","주거유형":"아파트"},"1점":"로그 오즈 0.25 (오즈 약 1.28배)","점수":{"구조군":{"철근콘크리트계":0,"조적계":2,"철골계":4,"목조계":5,"샌드위치패널":4,"가설·경량":4,"기타·혼합":3},"층수3":{"1층":6,"2~5층":3,"6층 이상":0},"주거유형":{"아파트":2,"연립·다세대":1,"다가구·다중":0,"단독":2,"상가주택":2,"기타":4}},"ab":{"a":-2.8468320898136805,"b":0.25888723844762196},"ab_학습":{"a":-2.7876652652327354,"b":0.2598766663738772},"식":"p = 1 / (1 + exp(-(a + b × 총점)))","위험등급":[{"등급":"낮음","하한":0.0,"상한":0.1},{"등급":"보통","하한":0.1,"상한":0.25},{"등급":"높음","하한":0.25,"상한":0.5},{"등급":"매우 높음","하한":0.5,"상한":null}],"위험등급_원문":{"낮음":"p < 0.10","보통":"0.10 ≤ p < 0.25","높음":"0.25 ≤ p < 0.50","매우 높음":"p ≥ 0.50"},"범주별":{"cols":["변수","범주","계수(기준 대비 로그 오즈)","오즈비(기준 대비)","기준 범주","점수","학습 건수","학습 확대율"],"rows":[["구조군","철근콘크리트계",0.0,1.0,"철근콘크리트계",0,11945,0.1328589367936375],["구조군","조적계",0.4983645029249934,1.6460269957243832,"철근콘크리트계",2,4310,0.3728538283062645],["구조군","철골계",0.8768372134034257,2.403286590816363,"철근콘크리트계",4,661,0.5068078668683812],["구조군","목조계",1.1465572147881633,3.14733862505059,"철근콘크리트계",5,1535,0.613029315960912],["구조군","샌드위치패널",0.9020864594709321,2.464740330799586,"철근콘크리트계",4,592,0.5777027027027027],["구조군","가설·경량",0.9655852902501461,2.6263243687661055,"철근콘크리트계",4,462,0.6731601731601732],["구조군","기타·혼합",0.7374642420416603,2.0906274621455734,"철근콘크리트계",3,364,0.46703296703296704],["층수3","1층",1.446184995093756,4.246881696207612,"6층 이상",6,6147,0.5334309419228892],["층수3","2~5층",0.6556951746592763,1.9264812929574517,"6층 이상",3,8097,0.18340125972582438],["층수3","6층 이상",0.0,1.0,"6층 이상",0,5625,0.09404444444444444],["주거유형","아파트",0.0,1.0,"아파트",2,5586,0.1029359112065879],["주거유형","연립·다세대",-0.2545130954083055,0.7752939002341117,"아파트",1,3087,0.13540654356980888],["주거유형","다가구·다중",-0.41655981376986434,0.6593110757350581,"아파트",0,2469,0.1433778857837181],["주거유형","단독",0.1973336472820947,1.218150405482859,"아파트",2,7211,0.45194841214810705],["주거유형","상가주택",0.1493260734591425,1.1610515155759573,"아파트",2,533,0.2176360225140713],["주거유형","기타",0.6725807411152693,1.959287214670094,"아파트",4,983,0.5808748728382502]]},"점수별":{"cols":["총점","예측 확대 확률(2023 보정, 주)","예측 확대 확률(학습 적합)","위험 등급","학습 건수","학습 관측 확대율","2023 건수","2023 관측 확대율"],"rows":[[0,0.05484530171978728,0.0579943726824815,"낮음",23,0.043478260869565216,25,0.08],[1,0.06991831058908535,0.07393291165786547,"낮음",449,0.0556792873051225,255,0.0392156862745098],[2,0.08874484381052647,0.09381557716283065,"낮음",5102,0.09800078400627205,2855,0.09352014010507881],[3,0.11203008869538339,0.11836184866996496,"보통",1625,0.12492307692307693,903,0.12846068660022147],[4,0.14048311863853147,0.14827960297280704,"보통",2360,0.14533898305084747,1226,0.12398042414355628],[5,0.17474049545673567,0.1841797398648104,"보통",2354,0.18309260832625318,1189,0.16904962153069805],[6,0.2152595259623749,0.22646066318036365,"보통",273,0.14652014652014653,139,0.12949640287769784],[7,0.26218912686551304,0.2751738804442711,"높음",1132,0.254416961130742,572,0.24125874125874125],[8,0.31523999485994414,0.32989678184045435,"높음",602,0.27906976744186046,295,0.3254237288135593],[9,0.3735898187752398,0.38965199651501226,"높음",229,0.44541484716157204,107,0.5420560747663551],[10,0.43586532379469517,0.452915275534974,"높음",2510,0.48446215139442234,1177,0.45879354290569246],[11,0.5002318832609158,0.5177370704007068,"매우 높음",270,0.5444444444444444,137,0.5474452554744526],[12,0.5645907580041403,0.5819673315774043,"매우 높음",1004,0.5607569721115537,482,0.5456431535269709],[13,0.6268442027840556,0.6435329446702724,"매우 높음",1353,0.6356245380635624,594,0.6127946127946128],[14,0.6851603093573689,0.7006946822167662,"매우 높음",530,0.6981132075471698,255,0.6549019607843137],[15,0.7381695699097202,0.7522194691203288,"매우 높음",53,0.6792452830188679,28,0.75]]}},"v4":{"cols":["구조군","층수3","주거유형","유성구 화재(2021–2024)","관측 번진 화재","유성구 관측 확대율(참고, 건수 작음)","평균 예측 확대 확률(전국 M1, 2023 보정)","건당 위험 순위(평균 예측 확률)","기대 확대 건수(전국 기준)","부담 순위(기대 확대 건수)","E 비중(%)","E 누적(%)","순위 5%","순위 95%","작은 반복 화재 행(순서보정·동일내용)","기대 확대 건수(작은 반복 제외, 참고)","기대 확대 건수(대전 보정, 참고·표본 안 값)","기대 확대 건수(최종 부스팅, 참고)","점수표 총점","점수표 예측(2023 보정)","점수표 등급","비고"],"rows":[["철근콘크리트계","2~5층","다가구·다중",89,6,0.06741573033707865,0.12261240095058969,13,10.912503684602482,1,30.81008374139963,30.81008374139963,1,2,10,9.660588819060964,8.749541690347929,11.4804362833836,3,0.11203008869538339,"보통",""],["철근콘크리트계","6층 이상","아파트",102,4,0.0392156862745098,0.09217201720440102,15,9.401545754848904,2,26.544083775587442,57.354167516987076,1,2,5,8.960551640939077,7.494528881596199,9.086269263502547,2,0.08874484381052647,"낮음",""],["조적계","1층","단독",13,7,0.5384615384615384,0.4618120400324316,5,6.00355652042161,3,16.950287897855002,74.30445541484208,3,3,0,6.00355652042161,5.213581709804744,6.068420165496195,10,0.43586532379469517,"높음",""],["철근콘크리트계","2~5층","단독",11,1,0.09090909090909091,0.19249849481689732,10,2.1174834429858707,4,5.978448583845625,80.2829039986877,4,6,2,1.766827776592888,1.7251081677025537,2.2735778406640046,5,0.17474049545673567,"보통",""],["가설·경량","1층","기타",2,1,0.5,0.6772936453122663,1,1.3545872906245326,5,3.8245071035408125,84.10741110222851,4,16,0,1.3545872906245326,1.2415629908424044,1.3868274420462159,14,0.6851603093573689,"매우 높음","화재 5건 미만(순위 불안정)"],["철근콘크리트계","1층","단독",3,2,0.6666666666666666,0.34247425951833366,7,1.027422778555001,6,2.9007991896274157,87.00821029185593,4,14,0,1.027422778555001,0.8666867348045271,0.9240801904897549,8,0.31523999485994414,"높음","화재 5건 미만(순위 불안정)"],["철근콘크리트계","2~5층","연립·다세대",6,0,0.0,0.13451819911957053,12,0.8071091947174232,7,2.278771453042884,89.28698174489881,5,12,1,0.6587698630167869,0.649088462792341,0.8076021184108756,4,0.14048311863853147,"보통",""],["목조계","1층","단독",1,1,1.0,0.6177418176037974,2,0.6177418176037974,8,1.7441164448624633,91.03109818976128,5,16,0,0.6177418176037974,0.5576126793129174,0.615545460827011,13,0.6268442027840556,"매우 높음","화재 5건 미만(순위 불안정)"],["조적계","2~5층","단독",2,0,0.0,0.2986143002270394,8,0.5972286004540788,9,1.6861999523273803,92.71729814208867,5,16,1,0.2986143002270394,0.49858068622037394,0.6293163119847154,7,0.26218912686551304,"높음","화재 5건 미만(순위 불안정)"],["철골계","1층","연립·다세대",1,0,0.0,0.46999674643362044,3,0.46999674643362044,10,1.3269767905084293,94.04427493259709,5,17,0,0.46999674643362044,0.4088665652860683,0.38731317991330155,11,0.5002318832609158,"매우 높음","화재 5건 미만(순위 불안정)"],["철골계","1층","단독",1,0,0.0,0.4677754873313823,4,0.4677754873313823,11,1.3207053443830212,95.3649802769801,6,17,0,0.4677754873313823,0.4067125127920524,0.4815255871458827,12,0.5645907580041403,"매우 높음","화재 5건 미만(순위 불안정)"],["목조계","2~5층","단독",1,0,0.0,0.4380257619775849,6,0.4380257619775849,12,1.2367107308712342,96.60169100785134,6,16,0,0.4380257619775849,0.37808748451220137,0.45599206882539095,10,0.43586532379469517,"높음","화재 5건 미만(순위 불안정)"],["철근콘크리트계","6층 이상","연립·다세대",5,0,0.0,0.07683771852323544,16,0.3841885926161772,13,1.0847082441490214,97.68639925200037,8,14,0,0.3841885926161772,0.3050609227608521,0.37746708682611213,1,0.06991831058908535,"낮음",""],["철근콘크리트계","2~5층","상가주택",2,0,0.0,0.19122153219326699,11,0.38244306438653397,14,1.079779964399236,98.7661792163996,7,16,0,0.38244306438653397,0.3113974675901406,0.4173227391665799,5,0.17474049545673567,"보통","화재 5건 미만(순위 불안정)"],["샌드위치패널","2~5층","다가구·다중",1,0,0.0,0.2568187157560123,9,0.2568187157560123,15,0.7250953921753186,99.49127460857493,8,17,0,0.2568187157560123,0.21230866980640775,0.2069231372354663,7,0.26218912686551304,"높음","화재 5건 미만(순위 불안정)"],["철근콘크리트계","2~5층","아파트",1,0,0.0,0.10749275178293585,14,0.10749275178293585,16,0.30349228552369384,99.79476689409861,11,17,0,0.10749275178293585,0.08587247374032285,0.11826581466356463,5,0.17474049545673567,"보통","화재 5건 미만(순위 불안정)"],["철근콘크리트계","6층 이상","다가구·다중",1,0,0.0,0.07269071525897873,17,0.07269071525897873,17,0.2052331059013937,100.00000000000001,12,17,0,0.07269071525897873,0.05761836197804,0.07393499198314632,0,0.05484530171978728,"낮음","화재 5건 미만(순위 불안정)"]],"주의":"실제 건물 목록이 아닌 유형 단위 우선순위. 분모는 화재 건수. 유성구 화재 242건(번진 22건)으로 건수가 작다. 두 순위는 쓰임이 다르다(건당 위험 순위 = 점검 대상에 넣을 유형, 부담 순위 = 점검 분량을 많이 둘 곳; 어느 한쪽이 기본이 아님)."},"t33":{"cols":["정보시점","변수","범주","기준","판정 모형","OR","OR_하한","OR_상한","표준화 위험차(%p)","위험차_하한","위험차_상한","등급"],"rows":[["P","주거유형","연립·다세대","아파트","M1",0.8997454697974837,0.7555244579874278,1.0714966297418869,-1.544462199639021,-4.108035112246333,1.0191107129682904,"층수와 분리 불가 (규칙상: 불분명)"],["P","주거유형","다가구·다중","아파트","M1",0.8092159375719573,0.6701682384652079,0.9771135008130614,-3.029301863608755,-5.752930203237113,-0.305673523980397,"층수와 분리 불가 (규칙상: 작음)"],["P","주거유형","단독","아파트","M1",1.2054552609412112,0.9937657546969176,1.4622383386254059,2.8863786321799143,-0.08729910630914696,5.860056370668976,"층수와 분리 불가 (규칙상: 불분명)"],["P","주거유형","상가주택","아파트","M1",1.3069606201191728,1.0452045557572307,1.6342696299336097,4.1941471971278785,0.6650306046792086,7.723263789576548,"층수와 분리 불가 (규칙상: 대체로 유지)"],["P","주거유형","기타","아파트","M1",1.9553488178915126,1.6003152588580756,2.3891473748478544,11.19216631043584,7.7725182015204135,14.611814419351271,"층수와 분리 불가 (규칙상: 강건)"],["P","층수군","2층","1층","M1",0.5822432514626941,0.5322941036167891,0.6368795024599957,-9.495120303828303,-11.161574338710324,-7.828666268946281,"강건"],["P","층수군","3~5층","1층","M1",0.5691726177960463,0.49900540316292263,0.6492063348320777,-9.851567983124509,-12.279990159568047,-7.423145806680973,"강건"],["P","층수군","6~10층","1층","M1",0.33010566608010716,0.2611723621789725,0.4172330864914335,-17.311604731863248,-20.697942274035324,-13.925267189691173,"대체로 유지"],["P","층수군","11층 이상","1층","M1",0.3429811574812816,0.2871956642482087,0.40960254290445275,-16.856129597729026,-19.674692635209116,-14.037566560248935,"대체로 유지"],["P","구조군","조적계","철근콘크리트계","M1",1.7568936137851714,1.6032507028118184,1.925260450374752,8.89173436935943,7.35146936231132,10.43199937640754,"강건"],["P","구조군","철골계","철근콘크리트계","M1",2.2288714370291527,1.9302712018015242,2.5736631609941045,13.253812341881813,10.562653129688549,15.944971554075076,"강건"],["P","구조군","목조계","철근콘크리트계","M1",3.0798442847115677,2.721288411013427,3.4856433370610875,19.64255044012365,17.171198156198532,22.113902724048767,"강건"],["P","구조군","샌드위치패널","철근콘크리트계","M1",2.706678023661692,2.32363104785138,3.1528696995796657,17.035715248817947,14.02190088016437,20.049529617471524,"강건"],["P","구조군","가설·경량","철근콘크리트계","M1",2.843385692303444,2.326181991562754,3.4755845520773088,18.022383410562135,13.983033246972997,22.061733574151273,"강건"],["P","구조군","기타·혼합","철근콘크리트계","M1",2.1037460400962145,1.794466557060933,2.4663303887196504,12.165364717934372,9.24902990490321,15.081699530965532,"강건"],["P","지하층","있음","없음","M1",0.9288477017063584,0.8534126658779577,1.0109506074386796,-1.094471920903961,-2.3508339594890866,0.1618901176811644,"불분명"],["S","발화요인","전기적 요인","부주의","M2",1.5742062721491195,1.4265015486064427,1.7372048349295675,5.953024796618508,4.657982568984628,7.248067024252388,"강건"],["S","발화요인","기계적 요인","부주의","M2",0.8814991447840816,0.7757011982718356,1.001726881415442,-1.4862955231471298,-2.966916988612311,-0.005674057681948411,"불분명"],["S","발화요인","화학적 요인","부주의","M2",1.1119359408251133,0.7762946327020379,1.592696232093096,1.3082474791025644,-3.204942567338303,5.821437525543431,"불분명"],["S","발화요인","가스누출(폭발)","부주의","M2",1.2465975480557474,0.8112912351283283,1.9154717560492225,2.775934522064344,-2.8333136219753703,8.385182666104058,"불분명"],["S","발화요인","제품결함","부주의","M2",1.4320437448768006,0.9907245933354991,2.0699489051104085,4.635544223957258,-0.39706643929515384,9.66815488720967,"불분명"],["S","발화요인","자연적인 요인","부주의","M2",0.8139131956250133,0.5933318250580516,1.1164995067434762,-2.3871518376501837,-5.903591243181114,1.1292875678807461,"불분명"],["S","발화요인","방화","부주의","M2",1.562871931125348,1.2510655088225349,1.9523907068610233,5.851085827183963,2.7012266267416734,9.000945027626253,"대체로 유지"],["S","발화요인","방화의심","부주의","M2",1.6661375431259822,1.3086112286246945,2.1213437970659785,6.761363016639319,3.311983855967673,10.210742177310964,"강건"],["S","발화요인","기타","부주의","M2",1.1537354245205464,0.924504492785871,1.439804176378307,1.775496293047285,-1.0404727655278723,4.591465351622443,"불분명"],["S","착화물","식품","전기,전자","M2",0.27217410557151667,0.2158683267494125,0.34316634060747725,-12.352710629801614,-14.097360757657157,-10.60806050194607,"강건"],["S","착화물","종이,목재,건초등","전기,전자","M2",1.5562091962536106,1.3902472727284876,1.7419829623195948,6.279343322110146,4.652024310500148,7.906662333720142,"강건"],["S","착화물","합성수지","전기,전자","M2",1.1427934076287252,1.0414560358120653,1.2539912657007657,1.7853174768050761,0.5361009969518847,3.0345339566582674,"작음"],["S","착화물","침구,직물류","전기,전자","M2",1.585414931375962,1.3896977362226475,1.8086958329959784,6.565629563658596,4.62655567612069,8.5047034511965,"강건"],["S","착화물","가구","전기,전자","M2",2.0851690086105505,1.6501309970244498,2.6348997760239534,10.978174980613906,7.161379390769584,14.794970570458227,"대체로 유지"],["S","착화물","쓰레기류","전기,전자","M2",0.9181422567919961,0.789383062531515,1.067903839998397,-1.0910955112203802,-3.0040515244400354,0.8218605019992751,"불분명"],["S","착화물","가연성가스","전기,전자","M2",1.5134789911788344,1.1453803299231067,1.999876021001233,5.853897628520613,1.6172647968675395,10.090530460173685,"대체로 유지"],["S","착화물","위험물등","전기,전자","M2",3.02501180300899,2.3040104625760836,3.971638391829362,17.4929047920706,12.628891040782408,22.356918543358788,"강건"],["S","착화물","기타","전기,전자","M2",1.0852244380537197,0.9474220859049189,1.2430701146513108,1.0824400726266115,-0.730351304385796,2.895231449639019,"불분명"],["S","시간대","0~5시","12~17시","M2",1.2040271840731005,1.0919205891582666,1.327643671509594,2.4833536137725125,1.1639789421553237,3.8027282853897018,"작음"],["S","시간대","6~11시","12~17시","M2",0.967830228824161,0.8941532405297526,1.0475780988847847,-0.42113717873342726,-1.440748543054799,0.5984741855879445,"불분명"],["S","시간대","18~23시","12~17시","M2",0.9289810582264744,0.8572894838572102,1.006667902492692,-0.9417940196775221,-1.9693655322270436,0.0857774928719997,"불분명"],["S","계절","봄","여름","M2",1.3688322945417466,1.2424422348391346,1.5080796499348081,3.981666620009583,2.7599075902914083,5.203425649727758,"강건"],["S","계절","가을","여름","M2",1.2480812991704298,1.1408079250732457,1.3654418899999619,2.7617771708799395,1.6485885188441352,3.8749658229157435,"작음"],["S","계절","겨울","여름","M2",1.3977630397540421,1.2774396122581493,1.5294198618506918,4.263438742045899,3.1351759461023856,5.391701537989413,"강건"]]},"t33c":{"cols":["변수","범주","OR","OR_하한","OR_상한","조정 위험차(%p)","위험차_하한","위험차_상한","실질 크기 충족"],"rows":[["건물상태3","공가(빈집)",1.9410320288899345,1.5677355179294994,2.4032148880267976,10.802099709613305,7.041354093862562,14.562845325364048,true],["건물상태3","공사·철거 중",1.9709430708920024,1.5894892740948268,2.443940108315223,11.0717213905076,7.293499795836239,14.84994298517896,true],["소방서거리","2~5km",1.157634267603603,1.0399759519694394,1.2886039287661446,2.1009689478539704,0.5739066681261364,3.6280312275818045,false],["소방서거리","5~10km",1.3156680452330118,1.1787466080619258,1.468494071082253,4.031856938508538,2.433571998463124,5.630141878553951,true],["소방서거리","10km 초과",1.5781775939703255,1.4043689722061834,1.7734972556373882,6.921400486019463,5.157586515750349,8.685214456288577,true]]},"perf":{"M1":{"값":0.4767410951621478,"하한":0.44677323701334865,"상한":0.50872319321333},"M0":{"값":0.3934805516163275,"하한":0.37178782475350347,"상한":0.41574373156882055},"시험":{"화재":10163,"번진":2376,"기간":"2024–2024"},"출처":"4단계 결과_요약.md 1절 · T04a_시험지표_2024.csv(전체·D1·보정·포착20) · 시험 건수 T01a_분할_표본.csv"},"m2":{"설명":"M2(건물 정보 + 화재 상황) 로지스틱. 화재가 났을 때 번질 확률(시나리오 이해용, 점검 대상 선정 입력 아님)","모형":"D_main/M2/logit","학습자료":"D_main 2021–2022, 대전 제외(원인·착화물을 아는 화재) 17,664건","특성":["주거유형","층수9","구조군","지하층","발화요인","착화물","시간대","계절"],"범주":{"주거유형":["아파트","연립·다세대","다가구·다중","단독","상가주택","기타"],"층수9":["1층","2층","3층","4층","5층","6~10층","11~15층","16~20층","21층 이상"],"구조군":["철근콘크리트계","조적계","철골계","목조계","샌드위치패널","가설·경량","기타·혼합"],"지하층":["없음","있음","미상"],"발화요인":["부주의","전기적 요인","기계적 요인","화학적 요인","가스누출(폭발)","제품결함","자연적인 요인","방화","방화의심","기타"],"착화물":["전기,전자","식품","종이,목재,건초등","합성수지","침구,직물류","가구","쓰레기류","가연성가스","위험물등","기타"],"시간대":["12~17시","0~5시","6~11시","18~23시"],"계절":["여름","봄","가을","겨울"]},"기준범주":{"주거유형":"아파트","층수9":"1층","구조군":"철근콘크리트계","지하층":"없음","발화요인":"부주의","착화물":"전기,전자","시간대":"12~17시","계절":"여름"},"절편":-1.2931352327508896,"계수":{"주거유형":{"아파트":0.0,"연립·다세대":-0.11462665212229065,"다가구·다중":-0.19601629645821356,"단독":0.19025935587652956,"상가주택":0.16855167470672136,"기타":0.7404199844225183},"층수9":{"1층":0.0,"2층":-0.6998723021582524,"3층":-0.7504019017936006,"4층":-0.7868658344468776,"5층":-0.9190072550464847,"6~10층":-1.459023254099429,"11~15층":-0.9948676544437451,"16~20층":-1.149935405097155,"21층 이상":-1.6143737324434604},"구조군":{"철근콘크리트계":0.0,"조적계":0.49696199535161006,"철골계":0.7047297279640574,"목조계":0.9650997991678092,"샌드위치패널":0.7934998223412038,"가설·경량":0.8300971010283739,"기타·혼합":0.7047297279640574},"지하층":{"없음":0.0,"있음":-0.2669863921148199,"미상":-0.054494221050082066},"발화요인":{"부주의":0.0,"전기적 요인":0.3424227155968283,"기계적 요인":-0.18360672618858848,"화학적 요인":0.23683037966017167,"가스누출(폭발)":0.29488903971265246,"제품결함":0.23683037966017167,"자연적인 요인":-0.12796039065264891,"방화":0.28602031131248656,"방화의심":0.6172392806617144,"기타":0.23683037966017167},"착화물":{"전기,전자":0.0,"식품":-1.4728441127904235,"종이,목재,건초등":0.2841469006166421,"합성수지":0.01924031071988995,"침구,직물류":0.3010647419873743,"가구":0.38288550002522664,"쓰레기류":-0.23377850824648408,"가연성가스":0.3144342162563646,"위험물등":0.8534439192989355,"기타":-0.045806994788024906},"시간대":{"12~17시":0.0,"0~5시":0.21098715891123027,"6~11시":-0.03660410746446461,"18~23시":-0.05275003546827681},"계절":{"여름":0.0,"봄":0.26086055770037236,"가을":0.20387427059524368,"겨울":0.29494986630321995}},"확률보정(2023 검증 연도 Platt)":{"a":-0.08927183788964652,"b":0.9988809632620983},"예측식":"z = 절편 + Σ_변수 계수[변수][범주];  p_원 = 1/(1+exp(-z));  p = 1/(1+exp(-(a + b·z)))  (z는 p_원의 로짓)","범주정의":{"주거유형":"장소_소 14개를 6군으로 묶음(아파트·주상복합 → 아파트, 연립·다세대·기타 공동주택 → 연립·다세대, 다가구·다중 → 다가구·다중, 단독·기타 단독 → 단독, 상가주택, 기타 주택·비닐하우스·컨테이너·기숙사 → 기타)","층수9":"지상층수: 1층, 2층, 3층, 4층, 5층, 6~10층, 11~15층, 16~20층, 21층 이상","구조군":"C 자료 구조_조를 7군으로 묶음(철근콘크리트계, 조적계, 철골계, 목조계, 샌드위치패널, 가설·경량, 기타·혼합)","지하층":"지하층수 0 → 없음, 1 이상 → 있음, 빈칸 → 미상(기록 대리 범주)","발화요인":"발화요인_대(교통사고 → 기타)","착화물":"최초착화물_대(간판·차양막, 자동차·철도차량·선박·항공기 → 기타)","시간대":"기준일시의 시: 0~5시, 6~11시, 12~17시, 18~23시","계절":"계절_통합(월_통합으로 만든 계절, 전처리 정의)"},"출처":"4_머신러닝/03_검증연도_모형선택_보정.ipynb(학습·고정), 08_화면용_자료.ipynb(내보내기)"},"misfit_rule":{"최소건수":30,"신뢰수준":0.95,"z":1.9599639845400536,"오즈비_상한":1.25,"오즈비_하한":0.8,"최소차이":0.02,"설명":"전국 2021–24(대전 제외) 관측 건수가 최소건수 이상이고, 관측 확대율의 Wilson 구간이 모형 확률을 벗어나며, 3단계 실질 크기 기준(관측/모형 오즈비 ≥ 상한 또는 ≤ 하한, 차이 ≥ 최소차이)을 넘을 때만 표시한다. 관측에 학습 연도(2021–22)가 들어 있어 검정이 아니라 표시 규칙이다."}}</script>
+<script>
+(function () {
+'use strict';
+var DATA = JSON.parse(document.getElementById('data').textContent);
+
+/* ---------- 도우미 ---------- */
+function $(s, el) { return (el || document).querySelector(s); }
+function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (ch) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]; }); }
+function pct1(x) { return (x * 100).toFixed(1) + '%'; }
+function ratioTxt(x) { return x.toFixed(2); }   // 배수는 소수 둘째 자리로 통일(검증 ① 지적 12)
+function intTxt(n) { return Number(n).toLocaleString('ko-KR'); }
+function colIndex(cols) { var o = {}; cols.forEach(function (c, i) { o[c] = i; }); return o; }
+var RATE_MIN_N = 10;   // 관측 확대율은 10건 이상일 때만 적는다(V2b '드묾(학습 10건 미만)'과 같은 경계)
+var SELFTEST = false, FIG = false;   // 자체 시험·제안서 그림 모드에서는 주소(#)를 바꾸지 않는다
+function setHash(h) {
+  if (SELFTEST || FIG || location.hash === h) return;
+  try { history.replaceState(null, '', h); } catch (e) { /* 주소 갱신이 막혀도 화면은 그대로 */ }
+}
+
+/* ---------- V2b 조회표 ---------- */
+var V = DATA.v2b, vi = colIndex(V.cols);
+var COL = {
+  p: '예측확률_최종M1(2023 보정)',
+  trN: '학습(2021–22 전국, 대전 제외) 건수', trK: '학습(2021–22 전국, 대전 제외) 번진 건수',
+  natN: '전국 2021–24(대전 제외) 건수', natK: '전국 2021–24(대전 제외) 번진 건수',
+  djN: '대전 2021–24 건수', djK: '대전 2021–24 번진 건수',
+  ysN: '유성구 2021–24 건수', ysK: '유성구 2021–24 번진 건수',
+  flag: '외삽 표시'
+};
+Object.keys(COL).forEach(function (k) { if (!(COL[k] in vi)) throw new Error('V2b 열 없음: ' + COL[k]); });
+function key4(t, f, s, b) { return [t, f, s, b].join('|'); }
+var IDX = {};
+V.rows.forEach(function (r) { IDX[key4(r[vi['주거유형']], r[vi['층수3']], r[vi['구조군']], r[vi['지하층']])] = r; });
+var CAT = DATA.categories;
+var GRADES = DATA.v1.위험등급;
+function gradeIndex(p) { for (var i = 0; i < GRADES.length; i++) { if (GRADES[i].상한 === null || p < GRADES[i].상한) return i; } return GRADES.length - 1; }
+function scoreProb(total) { var ab = DATA.v1.ab; return 1 / (1 + Math.exp(-(ab.a + ab.b * total))); }
+
+/* 모형–관측 차이 표시 규칙(검증 ① 지적 3): 네 조건을 모두 만족할 때만 표시한다. 관측에 학습 연도가 들어 있어 검정이 아니라 표시 규칙이다.
+   1) 전국 2021–24(대전 제외) 관측 건수 ≥ 최소건수  2) 관측 확대율의 Wilson 구간이 모형 확률을 벗어남
+   3) 관측 오즈 ÷ 모형 오즈 ≥ 오즈비 상한 또는 ≤ 하한  4) |관측 확대율 − 모형 확률| ≥ 최소차이 (3·4 = 3단계 실질 크기 기준) */
+var MR = DATA.misfit_rule;
+function misfitOf(p, n, k) {
+  if (n < MR.최소건수) return {flag: false, n: n, k: k};
+  var z = MR.z, ctr = (k + z * z / 2) / (n + z * z), hw = z * Math.sqrt(k * (n - k) / n + z * z / 4) / (n + z * z);
+  var out = p < ctr - hw || p > ctr + hw;
+  var orr = (n > k ? k / (n - k) : Infinity) / (p / (1 - p)), diff = k / n - p;
+  var big = (orr >= MR.오즈비_상한 || orr <= MR.오즈비_하한) && Math.abs(diff) >= MR.최소차이;
+  return {flag: out && big, wilsonOut: out, big: big, lo: ctr - hw, hi: ctr + hw, or: orr, diff: diff, n: n, k: k};
+}
+function signedPp(d) { return (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + '%p'; }
+
+function computeLookup(t, f, s, b) {
+  var r = IDX[key4(t, f, s, b)];
+  if (!r) return null;
+  function g(k) { return r[vi[COL[k]]]; }
+  var pts = DATA.v1.점수;
+  var sp = {구조군: pts.구조군[s], 층수3: pts.층수3[f], 주거유형: pts.주거유형[t]};
+  var total = sp.구조군 + sp.층수3 + sp.주거유형;
+  var pScore = scoreProb(total);
+  var p = g('p');
+  return {
+    p: p, ratio: p / DATA.baseline.비율, sp: sp, total: total, pScore: pScore, grade: GRADES[gradeIndex(pScore)].등급, gi: gradeIndex(pScore),
+    counts: {학습: [g('trN'), g('trK')], 전국: [g('natN'), g('natK')], 대전: [g('djN'), g('djK')], 유성구: [g('ysN'), g('ysK')]},
+    flag: g('flag'), misfit: misfitOf(p, g('natN'), g('natK'))
+  };
+}
+
+/* 게이지 눈금 끝: 모든 조합의 M1·점수표 확률 최댓값을 0.1 단위로 올림 */
+var GMAX = (function () {
+  var m = 0;
+  V.rows.forEach(function (r) { m = Math.max(m, r[vi[COL.p]]); });
+  DATA.v1.점수별.rows.forEach(function (r) { m = Math.max(m, r[1]); });
+  return Math.ceil(m * 10 - 1e-9) / 10;
+})();
+
+/* ---------- 상태 ---------- */
+var FIELDS = [   // pts: 버튼에 점수표 점수를 적을지. 주거유형 점수는 유형 순위처럼 읽히지 않게 점수표 카드에서만 보인다(검증 ① 지적 7).
+  {id: 'type', cat: '주거유형', pts: null},
+  {id: 'floor', cat: '층수3', pts: '층수3'},
+  {id: 'struct', cat: '구조군', pts: '구조군'},
+  {id: 'base', cat: '지하층', pts: null}
+];
+var state = (function () {   // 처음 화면: 전국 2021–24 화재가 가장 많은 유형(지하층 '모름' = 유형 전체)
+  var best = null;
+  V.rows.forEach(function (r) {
+    if (r[vi['지하층']] !== '모름') return;
+    if (!best || r[vi[COL.natN]] > best[vi[COL.natN]]) best = r;
+  });
+  return {type: best[vi['주거유형']], floor: best[vi['층수3']], struct: best[vi['구조군']], base: best[vi['지하층']]};
+})();
+
+/* ---------- ① 조회 ---------- */
+function buildInputs() {
+  FIELDS.forEach(function (F) {
+    var box = $('#seg-' + F.id);
+    box.innerHTML = CAT[F.cat].map(function (v, i) {
+      var pt = F.pts ? DATA.v1.점수[F.pts][v] : null;
+      return '<button type="button" data-field="' + F.id + '" data-idx="' + i + '" aria-pressed="false">' + esc(v) +
+        (pt === null ? '' : '<span class="pt">' + pt + '점</span>') + '</button>';
+    }).join('');
+  });
+  $('#tab-lookup').addEventListener('click', function (e) {
+    var bt = e.target.closest('button[data-field]');
+    if (!bt) return;
+    var F = FIELDS.filter(function (x) { return x.id === bt.getAttribute('data-field'); })[0];
+    state[F.id] = CAT[F.cat][+bt.getAttribute('data-idx')];
+    renderLookup();
+  });
+  var L = DATA.labels;
+  $('#lk-notes').innerHTML = [
+    '선택지는 4단계 화면용 자료(V2b)에 있는 범주로만 제한한다.',
+    '층수·구조 버튼의 점수는 점수표(V1) 점수다(1점 = ' + esc(DATA.v1['1점']) + '). 주거유형 점수는 점수표 카드에서 보정 항으로만 보인다.',
+    '2~5층·6층 이상과 지하층 \'모름\'의 확률은 ' + esc(V.가중기준) + '로 세부 구간(층수 9구간, 지하층 없음·있음·미상) 확률을 가중 평균한 값이다. 지하층 \'미상\'(조사서 빈칸)은 기록 대리 범주라 선택지에서 뺐다.',
+    '주거유형 \'기타\' = ' + esc(L.기타) + '.',
+    '\'모형과 관측이 다름\'은 전국 2021–24 관측 ' + MR.최소건수 + '건 이상, 관측 ' + Math.round(MR.신뢰수준 * 100) + '% 구간이 모형 확률을 벗어나고 3단계 실질 크기 기준(오즈비 ≥' +
+      MR.오즈비_상한.toFixed(2) + ' 또는 ≤' + MR.오즈비_하한.toFixed(2) + ', 차이 ≥' + Math.round(MR.최소차이 * 100) + '%p)을 넘을 때만 붙는다(관측에 학습 연도 포함, 검정이 아닌 표시 규칙).'
+  ].map(function (s) { return '<li>' + s + '</li>'; }).join('');
+}
+
+function gaugeSVG(p, ps, base) {
+  var W = 1000, L = 34, R = 966;
+  function x(v) { return L + (R - L) * Math.max(0, Math.min(v, GMAX)) / GMAX; }
+  function cx(v, pad) { return Math.max(L + pad, Math.min(R - pad, x(v))); }
+  var s = '<svg viewBox="0 0 ' + W + ' 122" role="img" aria-label="확률 위치">';
+  GRADES.forEach(function (g, i) {
+    var x0 = x(g.하한), x1 = x(g.상한 === null ? GMAX : g.상한);
+    s += '<rect x="' + x0 + '" y="40" width="' + (x1 - x0) + '" height="32" fill="var(--b' + i + ')"/>';
+    s += '<text x="' + (x0 + x1) / 2 + '" y="62" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2937">' + esc(g.등급) + '</text>';
+  });
+  s += '<rect x="' + L + '" y="40" width="' + (R - L) + '" height="32" fill="none" stroke="#475569" stroke-width="1.5"/>';
+  var ticks = [0];
+  GRADES.forEach(function (g) { if (g.상한 !== null) ticks.push(g.상한); });
+  ticks.push(GMAX);
+  ticks.forEach(function (t) {
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="72" y2="79" stroke="#475569" stroke-width="2"/>';
+    s += '<text x="' + x(t) + '" y="117" text-anchor="middle" font-size="17" fill="#334155">' + Math.round(t * 100) + '%</text>';
+  });
+  var xb = x(base);
+  s += '<line x1="' + xb + '" x2="' + xb + '" y1="32" y2="80" stroke="#0b1220" stroke-width="3" stroke-dasharray="7 5"/>';
+  var xs = x(ps);
+  s += '<path d="M' + (xs - 10) + ' 90 L' + (xs + 10) + ' 90 L' + xs + ' 74 Z" fill="var(--accent)"/>';
+  var right = xs > 760;
+  s += '<text x="' + (right ? xs - 15 : xs + 15) + '" y="93" text-anchor="' + (right ? 'end' : 'start') + '" font-size="19" font-weight="700" fill="var(--accent)">점수표 ' + pct1(ps) + '</text>';
+  var xp = x(p);
+  s += '<path d="M' + (xp - 13) + ' 23 L' + (xp + 13) + ' 23 L' + xp + ' 40 Z" fill="#0b1220"/>';
+  s += '<text x="' + cx(p, 70) + '" y="19" text-anchor="middle" font-size="21" font-weight="800" fill="#0b1220">M1 ' + pct1(p) + '</text>';
+  return s + '</svg>';
+}
+
+function rateCell(n, k) { return n >= RATE_MIN_N ? pct1(k / n) : '–'; }
+
+function renderLookup() {
+  FIELDS.forEach(function (F) {
+    $$('#seg-' + F.id + ' button').forEach(function (b) {
+      b.setAttribute('aria-pressed', CAT[F.cat][+b.getAttribute('data-idx')] === state[F.id] ? 'true' : 'false');
+    });
+  });
+  var R = computeLookup(state.type, state.floor, state.struct, state.base);
+  var c = R.counts;
+  $('#sel-title').textContent = state.type + ' · ' + state.floor + ' · ' + state.struct + ' · 지하층 ' + state.base;
+  $('#res-p').textContent = pct1(R.p);
+  $('#res-ratio').textContent = ratioTxt(R.ratio);
+  // 외삽·드묾이면 헤드라인 숫자를 흐리게 하고 옆에 주황 꼬리표를 단다(검증 ① 지적 2)
+  var weak = !!R.flag, ext = weak && R.flag.indexOf('외삽') >= 0;
+  $('#res-p').classList.toggle('dimnum', weak);
+  $('#res-ratio-wrap').classList.toggle('dimnum', weak);
+  var tags = [], alerts = [];
+  if (weak) {
+    tags.push('<span class="tag warnt" id="tag-flag">' + (ext
+      ? '외삽: 학습 0건, 전국 화재 ' + intTxt(c.전국[0]) + '건'
+      : '드묾: 학습 ' + intTxt(c.학습[0]) + '건') + '</span>');
+    alerts.push('<div class="warn" id="alert-flag">' + (ext
+      ? '외삽 값: 학습 자료(2021–22)에 이 조합이 한 건도 없어 변수별 효과를 더해 만든 값이다. 근거가 약하므로 참고로만 본다.'
+      : '드문 조합: 학습 자료(2021–22)에 ' + intTxt(c.학습[0]) + '건뿐이라 주로 변수별 효과를 더해 만든 값이다. 참고로만 본다.') + '</div>');
+  }
+  // 모형–관측 차이 표시(검증 ① 지적 3): 관측 확대율과 건수를 함께 적는다
+  if (R.misfit.flag) {
+    tags.push('<span class="tag misfit" id="tag-misfit">모형과 관측이 다름: 관측 ' + pct1(R.misfit.k / R.misfit.n) + '(' + intTxt(R.misfit.k) + '/' + intTxt(R.misfit.n) + '건)</span>');
+    alerts.push('<div class="mis" id="alert-misfit">전국 2021–24 관측 확대율의 95% 구간(' + pct1(R.misfit.lo) + '~' + pct1(R.misfit.hi) + ')이 모형 확률 ' + pct1(R.p) +
+      '를 벗어나고 차이도 3단계 실질 크기 기준을 넘는다(관측/모형 오즈비 ' + R.misfit.or.toFixed(2) + ', 차이 ' + signedPp(R.misfit.diff) +
+      '). 변수별 효과를 더한 모형이 이 조합을 잘 맞추지 못할 수 있다(검정이 아닌 표시 규칙).</div>');
+  }
+  $('#res-tags').innerHTML = tags.join('');
+  $('#res-alert').innerHTML = alerts.join('');
+  $('#gauge').innerHTML = gaugeSVG(R.p, R.pScore, DATA.baseline.비율);
+  $('#score-table').innerHTML =
+    '<tr><th>항목</th><th>선택</th><th class="num">점수</th></tr>' +
+    '<tr><td>구조</td><td>' + esc(state.struct) + '</td><td class="num b" id="sc-s">' + R.sp.구조군 + '점</td></tr>' +
+    '<tr><td>층수</td><td>' + esc(state.floor) + '</td><td class="num b" id="sc-f">' + R.sp.층수3 + '점</td></tr>' +
+    '<tr><td>주거유형(보정 항)</td><td>' + esc(state.type) + '</td><td class="num b" id="sc-t">' + R.sp.주거유형 + '점</td></tr>';
+  $('#sc-total').textContent = R.total + '점';
+  $('#sc-p').textContent = pct1(R.pScore);
+  var gEl = $('#sc-grade');
+  gEl.textContent = R.grade;
+  gEl.className = 'grade g' + R.gi;
+  $('#evid-table').innerHTML =
+    '<tr><th>구분</th><th class="num">화재</th><th class="num">번진</th><th class="num">관측 확대율</th></tr>' +
+    [['학습 2021–22(전국, 대전 제외)', c.학습, 'ev-tr'], ['전국 2021–24(대전 제외)', c.전국, 'ev-nat'], ['대전 2021–24', c.대전, 'ev-dj'], ['유성구 2021–24', c.유성구, 'ev-ys']]
+      .map(function (a) {
+        return '<tr id="' + a[2] + '"><td>' + a[0] + '</td><td class="num">' + intTxt(a[1][0]) + '</td><td class="num">' + intTxt(a[1][1]) +
+          '</td><td class="num">' + rateCell(a[1][0], a[1][1]) + '</td></tr>';
+      }).join('');
+  var fl = $('#evid-flag');   // 자세한 경고는 헤드라인 아래에 있으므로 여기서는 한 줄로 적는다
+  if (R.flag) {
+    fl.innerHTML = '<div class="warn" id="flag-text"><b>주의 · ' + esc(R.flag) + '</b> (위 경고 참고)</div>';
+  } else {
+    fl.innerHTML = '<div class="okbox" id="flag-text">학습 자료(2021–22)에 이 조합이 ' + intTxt(c.학습[0]) + '건 있다(외삽·드묾 표시 없음).</div>';
+  }
+  var en = ['관측 확대율은 ' + RATE_MIN_N + '건 이상일 때만 적는다.'];
+  if (state.base === '모름') en.push('\'모름\' 건수 = 지하층 기록과 관계없이 이 유형 전체(없음·있음·미상).');
+  en.push('모형은 변수별 효과를 더한 값(상호작용 없음)이다.');
+  $('#evid-note').textContent = en.join(' ');
+  // 주소에 현재 선택을 남긴다(새로 고쳐도 같은 화면)
+  setHash('#lookup=' + FIELDS.map(function (F) { return CAT[F.cat].indexOf(state[F.id]); }).join(','));
+}
+
+function initLookupStatic() {
+  var B = DATA.baseline;
+  $('#res-model').textContent = '최종 M1(' + DATA.m1.모형 + ', 로지스틱 탄력망) · ' + DATA.m1.학습자료 + ' 학습 · 2023 검증 연도 Platt 보정 · 유형 단위 값';
+  $('#res-base-def').textContent = '기준선 = 전국(대전 제외) 2021–24 주거화재 ' + intTxt(B.화재) + '건의 M1 예측 확률 평균 ' + pct1(B.비율) +
+    '(같은 모형·같은 보정, 모형 계산값). 참고: 같은 화재의 관측 확대율 ' + pct1(B.관측.비율) + '(번진 ' + intTxt(B.관측.번진) + ' / ' + intTxt(B.관측.화재) + '건, 측정값)';
+  $('#res-base-def').title = B.정의 + '. ' + B.출처;
+  var gb = T33G['지하층|있음'];
+  if (!gb) throw new Error('T33에 지하층 있음 행이 없다');
+  $('#base-note').textContent = '점수표에 없음 · 지하층은 예측에만 쓰고 요인으로 제시하지 않는다(3단계 \'' + gb.g + '\', OR ' + gb.or.toFixed(2) + '). 없음·있음 차이를 요인 효과로 읽지 않는다.';
+  var G = GRADES.map(function (g) {
+    return g.등급 + ' ' + (g.상한 === null ? '≥' + Math.round(g.하한 * 100) + '%' : (g.하한 === 0 ? '<' + Math.round(g.상한 * 100) + '%' : Math.round(g.하한 * 100) + '~' + Math.round(g.상한 * 100) + '%'));
+  }).join(' · ');
+  $('#gauge-legend').innerHTML =
+    '<span>▼ M1 확률(이 유형)</span><span style="color:var(--accent)">▲ 점수표 확률</span>' +
+    '<span>┆ 기준선 ' + pct1(B.비율) + '(전국 평균 예측)</span><span>바탕 = 점수표 위험 등급 구간: ' + esc(G) + '</span>';
+  $('#sc-note').textContent = '점수표는 구조·층수·주거유형 세 변수의 정수 점수(1점 = ' + DATA.v1['1점'] + ')로, 지하층과 층수 세부 구간을 쓰지 않고 반올림했다. 그래서 위 M1 확률과 다를 수 있다. 총점 → 확률: ' + DATA.v1.식 + '(2023 보정).';
+}
+
+/* ---------- ② 유성구 ---------- */
+var Y = DATA.v4, yi = colIndex(Y.cols);
+var YC = {
+  struct: '구조군', floor: '층수3', type: '주거유형', n: '유성구 화재(2021–2024)', k: '관측 번진 화재',
+  mp: '평균 예측 확대 확률(전국 M1, 2023 보정)', rr: '건당 위험 순위(평균 예측 확률)', E: '기대 확대 건수(전국 기준)',
+  br: '부담 순위(기대 확대 건수)', r5: '순위 5%', r95: '순위 95%', small: '작은 반복 화재 행(순서보정·동일내용)',
+  Ex: '기대 확대 건수(작은 반복 제외, 참고)', Edj: '기대 확대 건수(대전 보정, 참고·표본 안 값)', note: '비고'
+};
+Object.keys(YC).forEach(function (k) { if (!(YC[k] in yi)) throw new Error('V4 열 없음: ' + YC[k]); });
+function yv(r, k) { return r[yi[YC[k]]]; }
+function cellName(r) { var t = yv(r, 'type'); return yv(r, 'struct') + ' · ' + yv(r, 'floor') + ' · ' + (t === '기타' ? '기타 주거' : t); }
+var ysSort = 'cell';   // 처음 정렬은 '칸 순서'(어느 순위도 기본으로 두지 않음)
+
+function ysTotals() {
+  var o = {n: 0, k: 0, E: 0, Ex: 0, Edj: 0, small: 0};
+  Y.rows.forEach(function (r) { o.n += yv(r, 'n'); o.k += yv(r, 'k'); o.E += yv(r, 'E'); o.Ex += yv(r, 'Ex'); o.Edj += yv(r, 'Edj'); o.small += yv(r, 'small'); });
+  return o;
+}
+
+function renderYuseong() {
+  $$('.sortbar .btn').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sort') === ysSort ? 'true' : 'false'); });
+  var rows = Y.rows.slice();
+  if (ysSort === 'risk') rows.sort(function (a, b) { return yv(a, 'rr') - yv(b, 'rr') || yv(a, 'br') - yv(b, 'br'); });
+  else if (ysSort === 'burden') rows.sort(function (a, b) { return yv(a, 'br') - yv(b, 'br'); });
+  else {
+    var o = function (r) { return [CAT.구조군.indexOf(yv(r, 'struct')), CAT.층수3.indexOf(yv(r, 'floor')), CAT.주거유형.indexOf(yv(r, 'type'))]; };
+    rows.sort(function (a, b) { var x = o(a), y = o(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; });
+  }
+  var maxP = 0, maxE = 0;
+  Y.rows.forEach(function (r) { maxP = Math.max(maxP, yv(r, 'mp')); maxE = Math.max(maxE, yv(r, 'E')); });
+  var T = ysTotals();
+  var head =
+    '<thead><tr><th rowspan="2" style="text-align:left">칸(구조 · 층수 · 주거유형)</th>' +
+    '<th colspan="2" class="g-meas">유성구 기록 2021–24 <span class="tag meas">측정값</span></th>' +
+    '<th colspan="2" class="g-risk">건당 위험 → 점검 대상에 넣을 유형 <span class="tag model">모형 계산값</span></th>' +
+    '<th colspan="2" class="g-burden">부담 → 점검 분량을 많이 둘 곳 <span class="tag model">모형 계산값</span></th>' +
+    '<th rowspan="2">작은 반복 화재<br>건수 <span class="tag meas">측정값</span><br>(E 중 몫) <span class="tag model">모형 계산값</span></th><th rowspan="2">비고</th></tr>' +
+    '<tr><th>화재</th><th>번진 (관측 확대율)</th><th class="g-risk">평균 예측 확률</th><th class="g-risk">순위</th>' +
+    '<th class="g-burden">기대 확대 건수 E</th><th class="g-burden">순위 (흔들림 5~95%)</th></tr></thead>';
+  var body = rows.map(function (r) {
+    var n = yv(r, 'n'), k = yv(r, 'k'), sm = yv(r, 'small');
+    var share = yv(r, 'E') - yv(r, 'Ex');
+    return '<tr data-cell="' + esc(cellName(r)) + '">' +
+      '<td class="c-name">' + esc(cellName(r)) + '</td>' +
+      '<td class="num c-n">' + intTxt(n) + '</td>' +
+      '<td class="num c-k">' + intTxt(k) + (n >= RATE_MIN_N ? ' <span class="dim">(' + pct1(k / n) + ')</span>' : '') + '</td>' +
+      '<td class="num c-risk c-mp"><div class="cbar risk"><div class="track"><i style="width:' + (100 * yv(r, 'mp') / maxP).toFixed(1) + '%"></i></div><span>' + pct1(yv(r, 'mp')) + '</span></div></td>' +
+      '<td class="num c-risk c-rr"><span class="rank rk-risk">' + yv(r, 'rr') + '위</span></td>' +
+      '<td class="num c-burden c-E"><div class="cbar burden"><div class="track"><i style="width:' + (100 * yv(r, 'E') / maxE).toFixed(1) + '%"></i></div><span>' + yv(r, 'E').toFixed(1) + '</span></div></td>' +
+      '<td class="num c-burden c-br"><span class="rank rk-burden">' + yv(r, 'br') + '위</span> <span class="dim">(' + yv(r, 'r5') + '~' + yv(r, 'r95') + ')</span></td>' +
+      '<td class="num c-small">' + (sm > 0 ? intTxt(sm) + ' <span class="dim">(' + share.toFixed(1) + ')</span>' : '<span class="dim">0</span>') + '</td>' +
+      '<td class="c-note">' + (yv(r, 'note') ? '<span class="flagtxt">' + esc(yv(r, 'note')) + '</span>' : '') + '</td></tr>';
+  }).join('');
+  var foot = '<tfoot><tr id="ys-total"><td>합계 (' + Y.rows.length + '칸)</td><td class="num">' + intTxt(T.n) + '</td><td class="num">' + intTxt(T.k) +
+    '</td><td></td><td></td><td class="num">' + T.E.toFixed(1) + '</td><td></td><td class="num">' + intTxt(T.small) + ' <span class="dim">(' + (T.E - T.Ex).toFixed(1) + ')</span></td><td></td></tr></tfoot>';
+  $('#ys-table').innerHTML = head + '<tbody>' + body + '</tbody>' + foot;
+  setHash('#yuseong=' + ysSort);
+}
+
+function initYuseongStatic() {
+  var T = ysTotals();
+  $('#ys-facts').innerHTML =
+    '<div class="big">유성구 화재 2021–2024: ' + intTxt(T.n) + '건(번진 ' + intTxt(T.k) + '건) · 건물 유형 칸 ' + Y.rows.length + '개</div>' +
+    '<div>기대 확대 건수 E 합 <b>' + T.E.toFixed(1) + '건</b>(전국 모형 기준, 모형 계산값) · 관측 번진 <b>' + intTxt(T.k) + '건</b>(측정값) · 대전 보정 E ' + T.Edj.toFixed(1) + '건(참고, 표본 안 값)</div>' +
+    '<div>→ 유성구는 확대로 기록된 비율이 전국 기대보다 낮다. 실제 위험 차이인지 기록 차이인지 이 자료로 가를 수 없다.</div>';
+  $('#ys-use').innerHTML =
+    '<div class="use risk"><b>건당 위험 순위 → 점검 대상에 넣을 유형</b><br>화재 1건이 번질 가능성(칸 안 화재의 평균 예측 확률) 순서. 구조·층수가 좌우한다.</div>' +
+    '<div class="use burden"><b>부담 순위 → 점검 분량을 많이 둘 곳</b><br>기대 확대 건수 E(= 칸 안 화재의 예측 확률 합) 순서. 화재 빈도가 좌우한다.</div>' +
+    '<div class="use none">두 순위는 쓰임이 다르다.<br>어느 한쪽이 기본이 아니다.</div>';
+  $('#ys-notes').innerHTML =
+    esc(Y.주의) + ' 칸별 관측 확대율은 참고로만 보며 ' + RATE_MIN_N + '건 미만 칸은 비율을 적지 않는다. ' +
+    '흔들림 = 칸별 화재 수를 포아송으로 다시 뽑았을 때 부담 순위의 5~95% 범위. 작은 반복 화재 = 순서보정·동일내용 행(2024년 원천에 많음). ' +
+    '출처: 4단계 V4_유성구_유형별_우선순위.csv(노트북 07). 건축물대장(건물 수)은 쓰지 않았다.';
+}
+
+/* ---------- ③ 화재 상황(M2) ---------- */
+var M2 = DATA.m2;
+var SFIELDS = [
+  {id: 'cause', v: '발화요인'}, {id: 'item', v: '착화물'}, {id: 'time', v: '시간대'}, {id: 'season', v: '계절'}
+];
+var sstate = {};
+function resetScenario() { SFIELDS.forEach(function (F) { sstate[F.id] = M2.기준범주[F.v]; }); }
+resetScenario();
+var PLATT_B = M2['확률보정(2023 검증 연도 Platt)'].b;
+function scenarioCompute(sel) {
+  // 같은 건물 조건에서 기준 상황 대비 오즈 배수: exp(b × Σ(계수[선택] − 계수[기준])). 기준 범주 계수는 0이다.
+  var parts = SFIELDS.map(function (F) {
+    var c = M2.계수[F.v][sel[F.id]] - M2.계수[F.v][M2.기준범주[F.v]];
+    return {v: F.v, cat: sel[F.id], dz: c, or: Math.exp(PLATT_B * c)};
+  });
+  var dz = parts.reduce(function (a, p) { return a + p.dz; }, 0);
+  return {parts: parts, dz: dz, or: Math.exp(PLATT_B * dz)};
+}
+var T33G = {};   // 3단계 판정 등급 (변수|범주 → 등급, OR)
+(function () {
+  var ti = colIndex(DATA.t33.cols);
+  DATA.t33.rows.forEach(function (r) { T33G[r[ti['변수']] + '|' + r[ti['범주']]] = {g: r[ti['등급']], or: r[ti['OR']], ref: r[ti['기준']]}; });
+})();
+function gradeKey(g) { if (g.indexOf('강건') === 0) return '강건'; if (g.indexOf('대체로') === 0) return '대체로'; if (g.indexOf('작음') === 0) return '작음'; if (g.indexOf('불분명') === 0) return '불분명'; return '기준'; }
+
+function buildScenarioInputs() {
+  SFIELDS.forEach(function (F) {
+    $('#seg-' + F.id).innerHTML = M2.범주[F.v].map(function (v, i) {
+      return '<button type="button" data-sfield="' + F.id + '" data-idx="' + i + '" aria-pressed="false">' + esc(v) + '</button>';
+    }).join('');
+  });
+  $('#tab-scenario').addEventListener('click', function (e) {
+    var bt = e.target.closest('button[data-sfield]');
+    if (bt) {
+      var F = SFIELDS.filter(function (x) { return x.id === bt.getAttribute('data-sfield'); })[0];
+      sstate[F.id] = M2.범주[F.v][+bt.getAttribute('data-idx')];
+      renderScenario();
+    }
+  });
+  $('#sc-reset').addEventListener('click', function () { resetScenario(); renderScenario(); });
+  $('#sc-must').innerHTML = '같은 건물 조건에서의 연관이며, 원인을 바꾸면 위험이 준다는 뜻이 아니다.<br>M2는 원인·착화물을 아는 화재(D_main)로 학습했다. <span style="font-weight:400">학습 자료: ' + esc(M2.학습자료) + '</span>';
+  $('#sc-ref').textContent = '기준 상황 = ' + SFIELDS.map(function (F) { return F.v + ' ' + M2.기준범주[F.v]; }).join(' · ') + ' (M2 기준 범주)';
+  $('#sc-how').innerHTML = '오즈 배수 = exp(b × 계수 합의 차이). 계수는 M2 로지스틱(' + esc(M2.모형) + ', 탄력망 벌점) 값이고 b = ' + PLATT_B.toFixed(3) +
+    '는 2023 검증 연도 Platt 보정 기울기다. 건물 항(주거유형·층수·구조·지하층)은 두 상황에서 같아 지워진다. 그래서 건물을 고르지 않는다.';
+  $('#sc-notes').innerHTML = '오즈 배수는 확률 배수가 아니다(확률이 클수록 확률은 오즈보다 덜 늘어난다). ' +
+    '시나리오 이해·홍보용이며 점검 대상 선정 입력이 아니다. ' +
+    '예측 모형이라 3단계(연도·시도 보정)와 크기가 다르고, 일부 범주(예: 착화물 \'기타\')는 방향도 다르다. 요인의 크기와 판정은 3단계 값을 따른다(④ 근거와 주의). ' +
+    '출처: 4단계 V3_M2_로지스틱계수.json.';
+}
+
+/* 같은 변수 안에서 계수가 정확히 같은 범주(벌점으로 같은 값으로 줄어 모형이 따로 구분하지 않음, 검증 ① 지적 8) */
+function tiedWith(v, cat) {
+  var cf = M2.계수[v][cat];
+  return M2.범주[v].filter(function (c) { return c !== cat && M2.계수[v][c] === cf; });
+}
+/* 환산 예(일반식, 자료 아님): 기준 상황 확률 p인 건물이 오즈 배수 OR인 상황이면 p' = OR·p / (1 − p + OR·p).
+   예로 드는 기준 확률은 점수표 위험 등급 경계값(V1)을 쓴다. */
+var CONV_BASE = GRADES.filter(function (g) { return g.상한 !== null; }).map(function (g) { return g.상한; });
+function convProb(orv, p) { return orv * p / (1 - p + orv * p); }
+
+function barsSVG(res) {
+  var rows = res.parts.concat([{v: '합계', cat: '선택한 상황 전체', or: res.or, total: true}]);
+  var lo = 0, hi = 0;   // 축 범위: 가능한 모든 상황 조합의 최소·최대 로그 오즈 배수
+  SFIELDS.forEach(function (F) {
+    var vals = M2.범주[F.v].map(function (c) { return PLATT_B * (M2.계수[F.v][c] - M2.계수[F.v][M2.기준범주[F.v]]); });
+    lo += Math.min.apply(null, vals.concat([0])); hi += Math.max.apply(null, vals.concat([0]));
+  });
+  var LO = Math.floor(lo / Math.LN2), HI = Math.ceil(hi / Math.LN2);   // 2의 거듭제곱 눈금
+  var W = 1000, X0 = 330, X1 = 905, rowH = 40, top = 6, H = top + rowH * rows.length + 30;
+  function x(orv) { return X0 + (X1 - X0) * (Math.log(orv) / Math.LN2 - LO) / (HI - LO); }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="요인별 오즈 배수">';
+  for (var e = LO; e <= HI; e++) {
+    var xv = x(Math.pow(2, e));
+    s += '<line x1="' + xv + '" x2="' + xv + '" y1="' + top + '" y2="' + (H - 30) + '" stroke="' + (e === 0 ? '#0b1220' : '#cbd5e1') + '" stroke-width="' + (e === 0 ? 2.5 : 1.2) + '"/>';
+    s += '<text x="' + xv + '" y="' + (H - 10) + '" text-anchor="middle" font-size="17" fill="#334155">×' + (e >= 0 ? Math.pow(2, e) : '1/' + Math.pow(2, -e)) + '</text>';
+  }
+  rows.forEach(function (p, i) {
+    var y = top + i * rowH, xa = x(1), xb = x(p.or);
+    var col = p.or >= 1 ? '#b45309' : '#0f766e';
+    if (p.total) s += '<line x1="20" x2="' + (W - 20) + '" y1="' + (y + 2) + '" y2="' + (y + 2) + '" stroke="#0b1220" stroke-width="1.5"/>';
+    s += '<text x="20" y="' + (y + 18) + '" font-size="18" font-weight="700" fill="#0b1220">' + esc(p.v) + '</text>';
+    s += '<text x="20" y="' + (y + 36) + '" font-size="16" fill="#26354a">' + esc(p.cat) + (!p.total && tiedWith(p.v, p.cat).length ? ' *' : '') + '</text>';
+    s += '<rect x="' + Math.min(xa, xb) + '" y="' + (y + 10) + '" width="' + Math.max(2, Math.abs(xb - xa)) + '" height="21" fill="' + (p.total ? '#0b1220' : col) + '" rx="3"/>';
+    s += '<text x="' + (W - 12) + '" y="' + (y + 27) + '" text-anchor="end" font-size="20" font-weight="800" fill="#0b1220">×' + p.or.toFixed(2) + '</text>';
+  });
+  return s + '</svg>';
+}
+
+function renderScenario() {
+  SFIELDS.forEach(function (F) {
+    $$('#seg-' + F.id + ' button').forEach(function (b) {
+      b.setAttribute('aria-pressed', M2.범주[F.v][+b.getAttribute('data-idx')] === sstate[F.id] ? 'true' : 'false');
+    });
+  });
+  var res = scenarioCompute(sstate);
+  $('#sc-or').textContent = res.or.toFixed(2);
+  $('#sc-conv').innerHTML = '기준 상황에서 번질 확률이 ' + CONV_BASE.map(function (p) { return Math.round(p * 100) + '%'; }).join(' / ') +
+    '인 건물이라면 이 상황에서는 <span id="sc-conv-val">' + CONV_BASE.map(function (p) { return pct1(convProb(res.or, p)); }).join(' / ') + '</span>' +
+    '<br><span class="f">일반식 p′ = OR·p / (1 − p + OR·p)로 환산한 예(자료 아님, 예시 확률 = 점수표 등급 경계값). M2의 건물별 확률은 만들지 않는다.</span>';
+  var chips = res.parts.map(function (p) {
+    var g = T33G[p.v + '|' + p.cat];
+    if (!g) return '<span class="chip k-기준">' + esc(p.v) + ' ' + esc(p.cat) + ': 기준 범주</span>';
+    var cav = p.v === '계절' ? ' (기상 미조정)' : (p.v === '시간대' && p.cat === '0~5시' ? ' (경계 사례)' : '');   // 검증 ① 지적 9
+    return '<span class="chip k-' + gradeKey(g.g) + '">' + esc(p.v) + ' ' + esc(p.cat) + ': 3단계 ' + esc(g.g) + esc(cav) + '</span>';
+  }).join(' ');
+  var ties = res.parts.filter(function (p) { return tiedWith(p.v, p.cat).length; }).map(function (p) {
+    return esc(p.v) + ' ' + esc([p.cat].concat(tiedWith(p.v, p.cat)).join('·'));
+  });
+  $('#sc-bars').innerHTML = barsSVG(res) + '<div style="margin-top:.2rem">' + chips + '</div>' +
+    (ties.length ? '<div class="small" id="sc-ties" style="margin-top:.1rem">* 모형이 구분하지 않는 범주(벌점으로 같은 계수): ' + ties.join(' / ') + '</div>' : '');
+  setHash('#scenario=' + SFIELDS.map(function (F) { return M2.범주[F.v].indexOf(sstate[F.id]); }).join(','));
+}
+
+/* ---------- ④ 근거 ---------- */
+function renderEvidence() {
+  var ti = colIndex(DATA.t33.cols);
+  var rows = DATA.t33.rows;
+  var VARS = [
+    {grp: 'P', v: '구조군', name: '구조'}, {grp: 'P', v: '층수군', name: '층수'}, {grp: 'P', v: '지하층', name: '지하층'},
+    {grp: 'P', v: '주거유형', name: '주거유형'},
+    {grp: 'S', v: '발화요인', name: '발화요인'}, {grp: 'S', v: '착화물', name: '착화물'}, {grp: 'S', v: '시간대', name: '시간대'}, {grp: 'S', v: '계절', name: '계절'}
+  ];
+  var KEYS = [['강건', '강건'], ['대체로', '대체로 유지'], ['작음', '작음'], ['불분명', '불분명']];
+  var seen = {};
+  rows.forEach(function (r) { seen[r[ti['변수']]] = (seen[r[ti['변수']]] || 0) + 1; });
+  var used = 0;
+  var h = '<colgroup><col style="width:11%"><col style="width:33%"><col style="width:17%"><col style="width:14%"><col style="width:25%"></colgroup>' +
+    '<tr><th>변수(기준 범주)</th>' + KEYS.map(function (k) { return '<th class="k-' + k[0] + '">' + k[1] + '</th>'; }).join('') + '</tr>';
+  var lastGrp = null;
+  VARS.forEach(function (V2) {
+    if (V2.grp !== lastGrp) {
+      lastGrp = V2.grp;
+      h += '<tr class="grp"><td colspan="5">' + (V2.grp === 'P'
+        ? 'P · 건물 정보(화재 전에 앎) → 점검 대상 선정에 쓰는 정보 · 판정 모형 M1'
+        : 'S · 화재 상황(화재 뒤에 앎) → 홍보·대응의 참고, 점검 대상 선정 입력 아님 · 판정 모형 M2(같은 건물 조건)') + '</td></tr>';
+    }
+    var rs = rows.filter(function (r) { return r[ti['변수']] === V2.v; });
+    if (!rs.length) throw new Error('T33에 변수 없음: ' + V2.v);
+    used += rs.length;
+    var ref = rs[0][ti['기준']];
+    h += '<tr data-var="' + esc(V2.v) + '"><td class="var">' + esc(V2.name) + '<small>기준: ' + esc(ref) + '</small></td>';
+    if (V2.v === '주거유형') {
+      var gg = rs.map(function (r) { return r[ti['등급']]; });
+      if (!gg.every(function (g) { return g.indexOf('층수와 분리 불가') === 0; })) throw new Error('주거유형 판정이 예상과 다르다');
+      h += '<td colspan="4">층수와 분리 불가: 전체 오즈비로 판정하지 않고 같은 층수 구간 안 비교(3단계 T33b)로만 결론을 낸다. 그래서 이 화면은 주거유형을 층수·구조와 함께만 보인다.</td></tr>';
+      return;
+    }
+    rs.forEach(function (r) {   // 네 열 밖의 등급이면 화면에서 빠지므로 멈춘다(검증 ① 지적 15)
+      if (gradeKey(r[ti['등급']]) === '기준') throw new Error('T33 등급을 화면 열에 넣을 수 없다: ' + r[ti['변수']] + ' ' + r[ti['범주']] + ' ' + r[ti['등급']]);
+    });
+    KEYS.forEach(function (k) {
+      var cs = rs.filter(function (r) { return gradeKey(r[ti['등급']]) === k[0]; });
+      cs.sort(function (a, b) { return Math.abs(Math.log(b[ti['OR']])) - Math.abs(Math.log(a[ti['OR']])); });
+      h += '<td>' + cs.map(function (r) {
+        return k[0] === '불분명'
+          ? '<span class="plain">' + esc(r[ti['범주']]) + ' <b>' + r[ti['OR']].toFixed(2) + '</b></span>'
+          : '<span class="chip k-' + k[0] + '">' + esc(r[ti['범주']]) + ' <b>' + r[ti['OR']].toFixed(2) + '</b></span>';
+      }).join(k[0] === '불분명' ? '<span class="sepx"> · </span>' : '') + '</td>';
+    });
+    h += '</tr>';
+  });
+  if (used !== rows.length) throw new Error('T33 행을 모두 보이지 않았다: ' + used + '/' + rows.length);
+  $('#t33-matrix').innerHTML = h;
+  var ci3 = colIndex(DATA.t33c.cols);
+  var VNAME = {'건물상태3': '건물상태', '소방서거리': '소방서 거리'};   // T33c '변수' 열의 표시 이름(검증 ① 지적 11)
+  var auxBy = {};
+  DATA.t33c.rows.filter(function (r) { return r[ci3['실질 크기 충족']]; }).forEach(function (r) {
+    var vn = VNAME[r[ci3['변수']]] || r[ci3['변수']];
+    (auxBy[vn] = auxBy[vn] || []).push(r[ci3['범주']] + ' ' + r[ci3['OR']].toFixed(2));
+  });
+  var aux = Object.keys(auxBy).map(function (vn) { return vn + ' ' + auxBy[vn].join(', '); }).join(' · ');
+  $('#t33-notes').innerHTML =
+    '<b>강건</b> = 주 추정 95% 구간이 1을 포함하지 않고 실질 크기 기준을 넘으며 모든 민감도에서 유지 · <b>대체로 유지</b> = 일부 민감도 구간만 1 포함 · ' +
+    '<b>작음</b> = 실질 크기 미달 · <b>불분명</b> = 주 추정 구간이 1 포함(3단계 노트북 07). ' +
+    '층수는 2층≈3~5층, 6~10층≈11층 이상이라 세 계단(1층 > 2~5층 > 6층 이상)으로 묶는다. 지하층은 예측에만 쓰고 요인으로 제시하지 않는다. ' +
+    '계절은 기상 미조정 차이, 0~5시는 경계 사례다. A 자료 보충(2021–2023 조사서 기록, T33c): ' + esc(aux) + ' — 대상 선정에는 사전 자료로 다시 만들어야 한다.';
+  var P = DATA.perf;
+  $('#perf-sentence').textContent = '2024년 화재를 건물 정보만으로 위험순으로 줄 세웠을 때 위험 상위 20% 화재에서 번진 화재의 ' +
+    (P.M1.값 * 100).toFixed(1) + '%가 나왔다(주거유형 평균만 쓰면 ' + (P.M0.값 * 100).toFixed(1) + '%).';
+  $('#perf-src').textContent = '표본: ' + P.시험.기간.slice(0, 4) + ' 시험 ' + intTxt(P.시험.화재) + '건(대전 제외, D1). 유형 우선순위의 근거로만 쓴다. 출처: ' + P.출처 + '.';
+  var M = DATA.meta;
+  var nV0 = M.sources.filter(function (s) { return s.대조.indexOf('V0') === 0; }).length;
+  var B = DATA.baseline;
+  $('#src-date').innerHTML = '<b>기준선</b> = 전국(대전 제외) 2021–24 D1 ' + intTxt(B.화재) + '건의 M1 예측 평균 ' + B.예측합.toLocaleString('ko-KR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) + ' / ' + intTxt(B.화재) +
+    ' = ' + pct1(B.비율) + '(모형 계산값, V2) · 참고 관측 ' + intTxt(B.관측.번진) + ' / ' + intTxt(B.관측.화재) + ' = ' + pct1(B.관측.비율) + '(측정값)<br>' +
+    esc(M.자료기간) + '<br>V0 목록 작성 ' + esc(M.V0_작성) + '(SHA ' + esc(M.V0_SHA256.slice(0, 12)) + ', 고정) · 화면 빌드 ' + esc(M.빌드) +
+    '<br>대조: V0 목록 일치 ' + nV0 + '개 · 고정값 일치 ' + (M.sources.length - nV0) + '개(V0 밖) · SHA-256 앞 12자리(전체: README)';
+  $('#src-date').title = B.정의 + '. ' + B.출처;
+  $('#src-table').innerHTML = '<tr>' + M.sources.map(function (s, i) {
+    return (i > 0 && i % 2 === 0 ? '</tr><tr>' : '') + '<td title="' + esc(s.경로) + '">' + esc(s.이름) + '</td><td class="sha">' + esc(s.SHA256.slice(0, 12)) + '</td>';
+  }).join('') + '</tr>';
+  $('#limits').innerHTML = [
+    '관찰 자료의 연관이다. 주거유형·층수·구조는 서로 얽혀 있고, 요인 크기와 판정은 3단계 값을 따른다.',
+    '대전 외부 검증에서 판별력이 전국보다 낮았다. 전국 모형은 유형 사이 순서 정도로만 쓴다(4단계 9절).',
+    '2024년 원천에는 작은 반복 화재가 많아 2024 성능에 그 구성이 섞여 있다(4단계 2절).',
+    '분모가 화재 건수라 같은 유형의 건물 수(건축물대장)는 반영하지 않았다.'
+  ].map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+}
+
+/* ---------- 탭 ---------- */
+var TABS = ['lookup', 'yuseong', 'scenario', 'evidence'];
+function showTab(id) {
+  TABS.forEach(function (t) {
+    $('#tab-' + t).classList.toggle('on', t === id);
+    $('nav.tabs button[data-tab="' + t + '"]').setAttribute('aria-selected', t === id ? 'true' : 'false');
+  });
+  if (id === 'lookup') renderLookup();
+  if (id === 'yuseong') renderYuseong();
+  if (id === 'scenario') renderScenario();
+  if (id === 'evidence') setHash('#evidence');   // ④도 주소를 바꾼다(검증 ① 지적 10)
+  var ft = $('nav.tabs button[data-tab="' + id + '"]');
+  $('#fig-tab').textContent = ft ? ft.textContent : '';
+}
+$('nav.tabs').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-tab]');
+  if (b) showTab(b.getAttribute('data-tab'));
+});
+$$('.sortbar .btn').forEach(function (b) {
+  b.addEventListener('click', function () { ysSort = b.getAttribute('data-sort'); renderYuseong(); });
+});
+
+/* ---------- 넘침 탐지(자체 시험·그림 모드 공용) ---------- */
+function overflowList(t) {
+  // 칸·패널 단위 넘침(내용이 상자 밖으로 나감): 2px 넘게 넘치는 요소
+  return $$('#tab-' + t + ' td, #tab-' + t + ' th, #tab-' + t + ' .panel, #tab-' + t + ' .use, #tab-' + t + ' .must, #tab-' + t + ' .warn, #tab-' + t + ' .mis, #tab-' + t + ' .okbox, #tab-' + t + ' .seg, #tab-' + t + ' .hl-tags, header, footer')
+    .filter(function (el) { return el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 2; })
+    .map(function (el) { return el.tagName + ' ' + (el.textContent || '').trim().slice(0, 40) + ' [' + el.scrollWidth + '/' + el.clientWidth + ', ' + el.scrollHeight + '/' + el.clientHeight + ']'; });
+}
+
+/* ---------- 자체 시험(#selftest) ---------- */
+function selftest(spec) {
+  SELFTEST = true;
+  var out = {viewport: [window.innerWidth, window.innerHeight], rem: parseFloat(getComputedStyle(document.documentElement).fontSize), gmax: GMAX};
+  // 1) 378조합 전부: 화면 계산 함수의 값(모형–관측 차이 표시 판정 포함)
+  out.all = V.rows.map(function (r) {
+    var t = r[vi['주거유형']], f = r[vi['층수3']], s = r[vi['구조군']], b = r[vi['지하층']];
+    var R = computeLookup(t, f, s, b);
+    function nz(x) { return x === undefined || !isFinite(x) ? null : x; }
+    return [t, f, s, b, R.p, R.ratio, R.total, R.pScore, R.grade, R.flag, R.counts.학습[0], R.counts.전국[0], R.counts.전국[1],
+            R.misfit.flag, nz(R.misfit.lo), nz(R.misfit.hi), nz(R.misfit.or), nz(R.misfit.diff),
+            R.misfit.wilsonOut === undefined ? null : R.misfit.wilsonOut, R.misfit.big === undefined ? null : R.misfit.big];
+  });
+  // 2) 대표 조합: 버튼을 눌러 화면에 그려진 글자를 읽는다
+  showTab('lookup');
+  out.typeButtons = $$('#seg-type button').map(function (b) { return b.textContent; });
+  out.baseNote = $('#base-note').textContent;
+  out.lkNotes = $('#lk-notes').textContent;
+  out.ui = (spec.combos || []).map(function (c) {
+    FIELDS.forEach(function (F, i) { $('#seg-' + F.id + ' button[data-idx="' + c[i] + '"]').click(); });
+    function cells(id) { return $$('#' + id + ' td').map(function (td) { return td.textContent; }); }
+    return {
+      idx: c, title: $('#sel-title').textContent, p: $('#res-p').textContent, ratio: $('#res-ratio').textContent,
+      s: $('#sc-s').textContent, f: $('#sc-f').textContent, t: $('#sc-t').textContent, total: $('#sc-total').textContent,
+      pscore: $('#sc-p').textContent, grade: $('#sc-grade').textContent, scres: $('.scres').textContent,
+      tr: cells('ev-tr'), nat: cells('ev-nat'), dj: cells('ev-dj'), ys: cells('ev-ys'), flag: $('#flag-text').textContent,
+      gaugeText: $$('#gauge text').map(function (x) { return x.textContent; }),
+      tagFlag: $('#tag-flag') ? $('#tag-flag').textContent : '', tagMisfit: $('#tag-misfit') ? $('#tag-misfit').textContent : '',
+      alertFlag: $('#alert-flag') ? $('#alert-flag').textContent : '', alertMisfit: $('#alert-misfit') ? $('#alert-misfit').textContent : '',
+      dimP: $('#res-p').classList.contains('dimnum'), dimR: $('#res-ratio-wrap').classList.contains('dimnum')
+    };
+  });
+  // 3) 유성구 표: 세 가지 정렬마다 그려진 행
+  out.ys = {};
+  ['cell', 'risk', 'burden'].forEach(function (m) {
+    ysSort = m; showTab('yuseong');
+    out.ys[m] = $$('#ys-table tbody tr').map(function (tr) {
+      return ['c-name', 'c-n', 'c-k', 'c-mp', 'c-rr', 'c-E', 'c-br', 'c-small', 'c-note'].map(function (c) { return $('.' + c, tr).textContent; });
+    });
+    out.ys[m + '_total'] = $$('#ys-total td').map(function (td) { return td.textContent; });
+  });
+  out.ysFacts = $('#ys-facts').textContent;
+  out.ysHead = $('#ys-table thead').textContent;
+  // 4) 상황(M2): 모든 조합(10×10×4×4)의 오즈 배수 + 버튼으로 몇 개
+  var L = SFIELDS.map(function (F) { return M2.범주[F.v]; });
+  out.sc = [];
+  L[0].forEach(function (a) { L[1].forEach(function (b) { L[2].forEach(function (c) { L[3].forEach(function (d) {
+    var sel = {cause: a, item: b, time: c, season: d};
+    out.sc.push([a, b, c, d, scenarioCompute(sel).or]);
+  }); }); }); });
+  showTab('scenario');
+  out.scUi = (spec.scen || []).map(function (c) {
+    SFIELDS.forEach(function (F, i) { $('#seg-' + F.id + ' button[data-idx="' + c[i] + '"]').click(); });
+    return {idx: c, or: $('#sc-or').textContent, bars: $$('#sc-bars svg text').map(function (x) { return x.textContent; }),
+            oddslab: $('#sc-oddslab').textContent, conv: $('#sc-conv').textContent, convVal: $('#sc-conv-val').textContent,
+            chips: $$('#sc-bars .chip').map(function (x) { return x.textContent; }), ties: $('#sc-ties') ? $('#sc-ties').textContent : ''};
+  });
+  out.scNotes = $('#sc-notes').textContent;
+  // 5) 근거 탭 글자
+  showTab('evidence');
+  out.perf = $('#perf-sentence').textContent;
+  out.perfSrc = $('#perf-src').textContent;
+  out.t33 = $$('#t33-matrix tr[data-var]').map(function (tr) { return [tr.getAttribute('data-var')].concat($$('td', tr).slice(1).map(function (td) { return td.textContent; })); });
+  out.t33Notes = $('#t33-notes').textContent;
+  out.srcDate = $('#src-date').textContent;
+  out.evTitle = $('#tab-evidence h2').textContent;
+  out.baseText = $('#res-base-def').textContent;
+  // 6) 스크롤 없이 보이는지: 탭마다 본문·문서 크기와 칸 단위 넘침
+  out.layout = TABS.map(function (t) {
+    if (t === 'yuseong') { ysSort = 'cell'; }
+    showTab(t);
+    var m = $('#main'), d = document.documentElement;
+    return {tab: t, mainScrollH: m.scrollHeight, mainClientH: m.clientHeight, mainScrollW: m.scrollWidth, mainClientW: m.clientWidth,
+            docScrollH: d.scrollHeight, docScrollW: d.scrollWidth, innerH: window.innerHeight, innerW: window.innerWidth, overflow: overflowList(t)};
+  });
+  // 6b) ① 378조합 전부와 ③ 1,600상황 전부를 실제로 그려 넘침을 본다(조합마다 경고 문구 길이가 다르다)
+  function mainOver(tag) {
+    var m = $('#main'), o = [];
+    if (m.scrollHeight > m.clientHeight || m.scrollWidth > m.clientWidth) o.push(tag + ' 본문 ' + m.scrollHeight + '/' + m.clientHeight + ', ' + m.scrollWidth + '/' + m.clientWidth);
+    return o;
+  }
+  var saveState = JSON.parse(JSON.stringify(state)), saveS = JSON.parse(JSON.stringify(sstate));
+  showTab('lookup');
+  var lkOver = [], lkMaxH = 0;
+  V.rows.forEach(function (r) {
+    state.type = r[vi['주거유형']]; state.floor = r[vi['층수3']]; state.struct = r[vi['구조군']]; state.base = r[vi['지하층']];
+    renderLookup();
+    var tag = key4(state.type, state.floor, state.struct, state.base);
+    lkMaxH = Math.max(lkMaxH, $('#main').scrollHeight - $('#main').clientHeight);
+    lkOver = lkOver.concat(mainOver(tag), overflowList('lookup').map(function (x) { return tag + ' ' + x; }));
+  });
+  showTab('scenario');
+  var scOver = [], scMaxH = 0;
+  L[0].forEach(function (a) { L[1].forEach(function (b) { L[2].forEach(function (c) { L[3].forEach(function (d) {
+    sstate.cause = a; sstate.item = b; sstate.time = c; sstate.season = d;
+    renderScenario();
+    var tag = [a, b, c, d].join('|');
+    scMaxH = Math.max(scMaxH, $('#main').scrollHeight - $('#main').clientHeight);
+    scOver = scOver.concat(mainOver(tag), overflowList('scenario').map(function (x) { return tag + ' ' + x; }));
+  }); }); }); });
+  state = saveState; sstate = saveS;
+  out.layoutAll = {lookupStates: V.rows.length, lookupOver: lkOver.slice(0, 20), lookupOverCount: lkOver.length, lookupMaxExcess: lkMaxH,
+                   scenarioStates: L[0].length * L[1].length * L[2].length * L[3].length, scenarioOver: scOver.slice(0, 20), scenarioOverCount: scOver.length, scenarioMaxExcess: scMaxH};
+  // 7) 외부 요청
+  out.resources = performance.getEntriesByType('resource').map(function (e) { return e.name; });
+  out.footer = $('footer').textContent;
+  out.fonts = getComputedStyle(document.body).fontFamily;
+  // 8) 주소(#) 동작(검증 ① 지적 10): ④를 누르면 #evidence, '#yuseong'으로 열면 '칸 순서'가 눌린 상태
+  SELFTEST = false;
+  showTab('evidence');
+  out.hashAfterEvidence = location.hash;
+  ysSort = 'risk';
+  route('yuseong');
+  out.ysPressedOnPlainHash = $$('.sortbar .btn').filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; }).map(function (b) { return b.getAttribute('data-sort'); });
+  out.hashAfterYuseong = location.hash;
+  SELFTEST = true;
+  $('#selftest-out').textContent = JSON.stringify(out);
+  document.title = 'SELFTEST-DONE';
+}
+
+/* ---------- 제안서 그림 모드(&fig): 내용 크기와 글자 크기를 재서 DOM에 적는다(캡처 스크립트가 읽음) ---------- */
+function figReport() {
+  var t = TABS.filter(function (x) { return $('#tab-' + x).classList.contains('on'); })[0];
+  function fs(sel) { var el = $(sel); return el ? parseFloat(getComputedStyle(el).fontSize) : null; }
+  function svgText(sel, size) { var el = $(sel); return el ? size * el.getBoundingClientRect().width / el.viewBox.baseVal.width : null; }
+  var fonts = t === 'lookup' ? {
+    '헤드라인 확률': fs('#res-p'), '헤드라인 배수': fs('#res-ratio-wrap'), '선택한 유형': fs('#sel-title'), '표 글자(점수표·근거 건수)': fs('table.kv td'),
+    '측정값·모형 계산값 꼬리표': fs('.hl-label .tag'), '외삽·차이 꼬리표': fs('#res-tags .tag'), '주석(작은 글씨)': fs('.hl-sub'),
+    '게이지 M1 표식': svgText('#gauge svg', 21), '게이지 눈금': svgText('#gauge svg', 17), '바닥 고정 문구': fs('footer .fx')
+  } : {
+    '표 글자': fs('table.ys td'), '표 머리글': fs('table.ys th'), '측정값·모형 계산값 꼬리표': fs('table.ys th .tag'), '요약 줄': fs('.ys-facts'),
+    '쓰임 상자': fs('.use'), '비고(5건 미만)': fs('.flagtxt'), '주석(작은 글씨)': fs('#ys-notes'), '바닥 고정 문구': fs('footer .fx')
+  };
+  var d = document.documentElement;
+  $('#selftest-out').textContent = JSON.stringify({fig: true, tab: t, innerW: window.innerWidth, docScrollW: d.scrollWidth,
+    h: Math.ceil($('.app').getBoundingClientRect().height), fonts: fonts, overflow: overflowList(t)});
+  document.title = 'FIG-DONE';
+}
+
+/* ---------- 시작 ---------- */
+buildInputs();
+initLookupStatic();
+initYuseongStatic();
+buildScenarioInputs();
+renderEvidence();
+$('#footer-meta').textContent = '시제품 · 빌드 ' + DATA.meta.빌드;
+
+function route(h) {
+  var m;
+  if (h.indexOf('selftest') === 0) {
+    var spec = {};
+    try { spec = JSON.parse(h.slice('selftest'.length + 1) || '{}'); } catch (e) { spec = {}; }
+    selftest(spec);
+    return;
+  }
+  if ((m = /^lookup=(\d+),(\d+),(\d+),(\d+)$/.exec(h))) {
+    FIELDS.forEach(function (F, i) { var v = CAT[F.cat][+m[i + 1]]; if (v !== undefined) state[F.id] = v; });
+    showTab('lookup'); return;
+  }
+  if ((m = /^yuseong(?:=(cell|risk|burden))?$/.exec(h))) { ysSort = m[1] || 'cell'; showTab('yuseong'); return; }
+  if ((m = /^scenario(?:=(\d+),(\d+),(\d+),(\d+))?$/.exec(h))) {
+    if (m[1] !== undefined) SFIELDS.forEach(function (F, i) { var v = M2.범주[F.v][+m[i + 1]]; if (v !== undefined) sstate[F.id] = v; });
+    showTab('scenario'); return;
+  }
+  if (h === 'evidence') { showTab('evidence'); return; }
+  showTab('lookup');
+}
+(function () {
+  var h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (/&fig$/.test(h)) { FIG = true; document.documentElement.classList.add('fig'); h = h.replace(/&fig$/, ''); }
+  route(h);
+  if (FIG) figReport();
+})();
+})();
+</script>
+</body>
+</html>
