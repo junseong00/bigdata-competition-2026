@@ -1,0 +1,47 @@
+[
+ {
+  "id": "s1",
+  "source": "Gemini 앱(gemini.google.com, Nano Banana)에서 사용자가 생성해 서버에 올림",
+  "model": "미확인(앱 내부 모델)",
+  "prompt": "A Korean district office official sitting at a desk, looking at a laptop that shows simple bar charts and an abstract map of small low-rise houses, with a stack of plain building registry folders beside the laptop. Flat vector illustration in a clean, modern public-service infographic style. Soft muted palette: navy (#1F3864), sky blue (#2E75B6), warm orange accent (#D9622B), light gray. Plain white background, simple shapes, friendly but professional. Absolutely no text, no letters, no numbers, no writing on any sign, paper, screen or uniform, no logos, no watermarks. Wide 3:2 composition, subject centered with generous margin.",
+  "file_time": "2026-11-04 15:21:04",
+  "size": "1024x687",
+  "checked": "2026-11-04 메인 세션 확인: 글자·숫자·로고·보이는 워터마크 없음"
+ },
+ {
+  "id": "s2",
+  "source": "Gemini 앱(gemini.google.com, Nano Banana)에서 사용자가 생성해 서버에 올림",
+  "model": "미확인(앱 내부 모델)",
+  "prompt": "A Korean fire-safety inspector in a navy uniform visiting a small single-story brick house, standing at the open door with an elderly resident and pointing up at a white smoke alarm on the ceiling; a small red fire extinguisher stands by the door. Flat vector illustration in a clean, modern public-service infographic style. Soft muted palette: navy (#1F3864), sky blue (#2E75B6), warm orange accent (#D9622B), light gray. Plain white background, simple shapes, friendly but professional. Absolutely no text, no letters, no numbers, no writing on any sign, paper, screen or uniform, no logos, no watermarks. Wide 3:2 composition, subject centered with generous margin.",
+  "file_time": "2026-11-04 15:22:22",
+  "size": "1024x687",
+  "checked": "2026-11-04 메인 세션 확인: 글자·숫자·로고·보이는 워터마크 없음"
+ },
+ {
+  "id": "s3",
+  "source": "Gemini 앱(gemini.google.com, Nano Banana)에서 사용자가 생성해 서버에 올림",
+  "model": "미확인(앱 내부 모델)",
+  "prompt": "A four-story reinforced-concrete multi-family house next to a tall apartment block; a building manager placing plain blank safety leaflets into a row of mailboxes; small simple icons of an electric plug and a folded blanket float nearby. Flat vector illustration in a clean, modern public-service infographic style. Soft muted palette: navy (#1F3864), sky blue (#2E75B6), warm orange accent (#D9622B), light gray. Plain white background, simple shapes, friendly but professional. Absolutely no text, no letters, no numbers, no writing on any sign, paper, screen or uniform, no logos, no watermarks. Wide 3:2 composition, subject centered with generous margin.",
+  "file_time": "2026-11-04 15:24:09",
+  "size": "1024x687",
+  "checked": "2026-11-04 메인 세션 확인: 글자·숫자·로고·보이는 워터마크 없음"
+ },
+ {
+  "id": "s4",
+  "source": "Gemini 앱(gemini.google.com, Nano Banana)에서 사용자가 생성해 서버에 올림",
+  "model": "미확인(앱 내부 모델)",
+  "prompt": "A fire investigator holding a clipboard with a checklist of empty boxes and blank lines, standing in front of a small house with light smoke stains around one window; calm and non-graphic, no flames, no injured people. Flat vector illustration in a clean, modern public-service infographic style. Soft muted palette: navy (#1F3864), sky blue (#2E75B6), warm orange accent (#D9622B), light gray. Plain white background, simple shapes, friendly but professional. Absolutely no text, no letters, no numbers, no writing on any sign, paper, screen or uniform, no logos, no watermarks. Wide 3:2 composition, subject centered with generous margin.",
+  "file_time": "2026-11-04 15:24:52",
+  "size": "1024x687",
+  "checked": "2026-11-04 메인 세션 확인: 글자·숫자·로고·보이는 워터마크 없음"
+ },
+ {
+  "id": "s5",
+  "source": "Gemini 앱(gemini.google.com, Nano Banana)에서 사용자가 생성해 서버에 올림",
+  "model": "미확인(앱 내부 모델)",
+  "prompt": "A small team of district officials and firefighters around a table reviewing simple line and bar charts on a large screen, with a circular arrow symbol suggesting a yearly update cycle and an abstract map shape with five softly colored regions in the background. Flat vector illustration in a clean, modern public-service infographic style. Soft muted palette: navy (#1F3864), sky blue (#2E75B6), warm orange accent (#D9622B), light gray. Plain white background, simple shapes, friendly but professional. Absolutely no text, no letters, no numbers, no writing on any sign, paper, screen or uniform, no logos, no watermarks. Wide 3:2 composition, subject centered with generous margin.",
+  "file_time": "2026-11-04 15:25:46",
+  "size": "1024x687",
+  "checked": "2026-11-04 메인 세션 확인: 글자·숫자·로고·보이는 워터마크 없음"
+ }
+]

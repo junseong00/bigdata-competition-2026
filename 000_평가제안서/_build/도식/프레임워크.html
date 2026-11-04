@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>분석·정책 프레임워크</title>
+<style>
+  :root { --navy:#1F3864; --blue:#2E75B6; --fire:#D9622B; --green:#2E8B57; --line:#C9D3E0; --bg:#F4F7FB; --ink:#1d2433; --sub:#4a5568; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 820px; background: #fff; font-family: "Noto Sans CJK KR", "NanumBarunGothic", sans-serif; color: var(--ink); padding: 14px 16px 12px; word-break: keep-all; }
+  h1 { font-size: 19px; color: var(--navy); font-weight: 700; margin-bottom: 2px; }
+  .lead { font-size: 13.5px; color: var(--sub); margin-bottom: 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 30px 1fr 30px 1fr; grid-template-rows: auto 34px auto; align-items: stretch; }
+  .card { border: 1.6px solid var(--line); border-radius: 10px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+  .card .hd { padding: 6px 10px 5px; border-bottom: 1px solid var(--line); background: var(--bg); }
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--navy); border-radius: 9px; padding: 1px 8px; margin-right: 5px; vertical-align: 1px; }
+  .card .ttl { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .card ul { list-style: none; padding: 7px 10px 8px; font-size: 13px; line-height: 1.45; }
+  .card li { padding-left: 11px; position: relative; margin-bottom: 2px; }
+  .card li::before { content: ""; position: absolute; left: 1px; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: var(--blue); }
+  b { color: var(--fire); }
+  .card.policy { border-color: var(--navy); }
+  .card.policy .hd { background: var(--navy); }
+  .card.policy .ttl { color: #fff; }
+  .card.policy .chip { background: #fff; color: var(--navy); }
+  .pol { padding: 6px 9px 7px; display: grid; gap: 4px; }
+  .pol div { font-size: 12.8px; line-height: 1.3; border-radius: 6px; padding: 4px 7px; }
+  .core { background: #FDECE3; border: 1px solid #F2C2A6; }
+  .sup { background: #E8F1FA; border: 1px solid #BCD4EC; }
+  .pol .k { font-weight: 700; color: var(--fire); margin-right: 3px; }
+  .sup .k { color: var(--blue); }
+  .arr { display: flex; align-items: center; justify-content: center; font-size: 22px; color: var(--blue); font-weight: 700; }
+  .varr { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--blue); font-weight: 700; gap: 6px; }
+  .varr .big { font-size: 22px; line-height: 1; }
+  .strip { margin-top: 10px; border: 1.4px dashed var(--line); border-radius: 10px; padding: 7px 10px 8px; }
+  .strip .st { font-size: 13.5px; font-weight: 700; color: var(--navy); margin-bottom: 5px; }
+  .lanes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .lane { border-radius: 8px; padding: 5px 8px; font-size: 12.6px; line-height: 1.35; }
+  .lane .in { font-weight: 700; display: block; }
+  .lane .to { display: block; margin-top: 2px; font-weight: 700; }
+  .l1 { background: #E6F2EA; border: 1px solid #B9DBC5; } .l1 .to { color: var(--green); }
+  .l2 { background: #E8F1FA; border: 1px solid #BCD4EC; } .l2 .to { color: var(--blue); }
+  .l3 { background: #F3F3F3; border: 1px solid #D5D5D5; } .l3 .to { color: #6b6b6b; }
+  .foot { margin-top: 7px; font-size: 12px; color: var(--sub); text-align: center; }
+</style></head>
+<body>
+  <h1>전국 자료로 찾고, 대전에서 살펴보고, 유성구에서 시작한다</h1>
+  <div class="lead">비슷한 화재인데 왜 피해가 다른가 → 번짐과 관련된 조건을 찾고, 화재 전 정보로 점검 대상을 고르는 정책으로 연결</div>
+  <div class="grid">
+    <div class="card">
+      <div class="hd"><span class="chip">1단계</span><span class="ttl">소방청 화재 자료 3종 결합</span></div>
+      <ul>
+        <li>주거화재 <b>52,069건</b>(2021~2025년)</li>
+        <li>공식 결합키 없이 기록값·날짜·수록 순서로 결합(결합률 100%, 99.996%)</li>
+        <li>지역 정보 41,516건(2021~2024년): 대전 1,142건, 유성구 242건</li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="card">
+      <div class="hd"><span class="chip">2~3단계</span><span class="ttl">번짐과 관련된 조건 찾기</span></div>
+      <ul>
+        <li>정보 시점 구분, 비슷한 화재끼리 비교, 지역 기록 점검</li>
+        <li>화재 전 건물 정보 중 구조·층수의 연관이 가장 뚜렷함(철근콘크리트계가 아닌 구조 OR <b>1.76~3.08</b>)</li>
+        <li>설비 기록은 비교 방법에 따라 부호가 바뀌어 효과 판단 불가</li>
+      </ul>
+    </div>
+    <div class="arr">→</div>
+    <div class="card">
+      <div class="hd"><span class="chip">4단계</span><span class="ttl">건물 정보로 가려낸 정도</span></div>
+      <ul>
+        <li>유형 평균 → 건물 정보 → 발생 상황을 차례로 더한 모형</li>
+        <li>2024년 시험: 번진 화재의 <b>47.7%</b>가 위험 상위 20% 화재 안(유형 평균 39.3%)</li>
+        <li>정수 점수표(0~15점). 대전에서는 이 비율 개선이 확인되지 않아 유형 단위로만 씀</li>
+      </ul>
+    </div>
+
+    <div class="varr"><span class="big">↑</span>해마다 갱신</div>
+    <div></div><div></div><div></div>
+    <div class="varr"><span class="big">↓</span></div>
+
+    <div class="card">
+      <div class="hd"><span class="chip">평가·환류</span><span class="ttl">과정 지표부터 본다</span></div>
+      <ul>
+        <li>시범: 대상 목록, 방문·동의 건수, 주택용소방시설 확인 가구</li>
+        <li>결과 지표는 대전 범위에서 7점 미만 유형과 견줌</li>
+        <li>개선된 기록과 새 자료로 모형을 다시 보정</li>
+      </ul>
+    </div>
+    <div class="arr">←</div>
+    <div class="card policy">
+      <div class="hd"><span class="chip">정책</span><span class="ttl">핵심 2 + 지원 2</span></div>
+      <div class="pol">
+        <div class="core"><span class="k">핵심 ①</span>고위험 유형 방문 점검</div>
+        <div class="core"><span class="k">핵심 ②</span>화재조사 기록 개선과 표준화</div>
+        <div class="sup"><span class="k">지원 ③</span>다가구·아파트 공통 안내</div>
+        <div class="sup"><span class="k">지원 ④</span>분석 시스템(조회 화면)</div>
+      </div>
+    </div>
+    <div class="arr">←</div>
+    <div class="card">
+      <div class="hd"><span class="chip">5단계</span><span class="ttl">대전 근거, 유성구 시범</span></div>
+      <ul>
+        <li>점수표 7점 이상 유형: 대전 화재의 <b>16%</b>였지만 번진 화재의 <b>40%</b></li>
+        <li>유성구 화재 중 이 유형 10%, 철근콘크리트 다가구·아파트 79%</li>
+        <li>유성구 선도 시범 → 대전 5개 구로 확대</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="st">정보 시점별 쓰임</div>
+    <div class="lanes">
+      <div class="lane l1"><span class="in">화재 전 정보</span>구조·층수·주거유형·지하층<span class="to">→ 점검 대상 선정</span></div>
+      <div class="lane l2"><span class="in">발생 상황</span>발화요인·착화물·계절·시간대<span class="to">→ 안내 주제와 시기</span></div>
+      <div class="lane l3"><span class="in">대응 기록</span>자동화재탐지설비·초기소화<span class="to">→ 근거에서 제외, 기록 개선</span></div>
+    </div>
+  </div>
+  <div class="foot">분모는 화재 건수 · 결과는 '화재가 났을 때 번질 가능성'과의 연관이며 원인이 아님 · 개별 건물이 아니라 유형 단위</div>
+</body></html>

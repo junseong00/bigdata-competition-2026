@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>사용자 시나리오</title>
+<style>
+  :root { --navy:#1F3864; --blue:#2E75B6; --fire:#D9622B; --green:#2E8B57; --purple:#6B4FA0; --line:#C9D3E0; --bg:#F4F7FB; --ink:#1d2433; --sub:#4a5568; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 820px; background: #fff; font-family: "Noto Sans CJK KR", "NanumBarunGothic", sans-serif; color: var(--ink); padding: 14px 16px 12px; word-break: keep-all; }
+  h1 { font-size: 19px; color: var(--navy); font-weight: 700; margin-bottom: 2px; }
+  .lead { font-size: 13.5px; color: var(--sub); margin-bottom: 10px; }
+  .tl { position: relative; }
+  .tl::before { content: ""; position: absolute; left: 21px; top: 14px; bottom: 14px; width: 3px; background: #D6E2F0; border-radius: 2px; }
+  .row { display: grid; grid-template-columns: 46px 168px 1fr; gap: 12px; align-items: center; margin-bottom: 9px; position: relative; }
+  .num { width: 44px; height: 44px; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; font-size: 19px; display: flex; align-items: center; justify-content: center; z-index: 1; border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--navy); }
+  .pic { width: 168px; height: 113px; border-radius: 10px; overflow: hidden; border: 1.4px solid var(--line); background: #EEF2F7; display: flex; align-items: center; justify-content: center; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; }
+  .pic .ph { font-size: 12px; color: #8a96a8; text-align: center; padding: 6px; }
+  .box { border: 1.4px solid var(--line); border-radius: 10px; padding: 7px 11px 8px; background: #fff; }
+  .top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 3px; }
+  .when { font-size: 12px; font-weight: 700; color: var(--blue); background: #E8F1FA; border-radius: 9px; padding: 1px 8px; }
+  .tab { margin-left: auto; font-size: 11.5px; color: #7a8698; border: 1px solid #cfd8e3; border-radius: 9px; padding: 0 7px; }
+  .ttl { font-size: 15.5px; font-weight: 700; color: var(--navy); }
+  .who { display: inline-block; font-size: 11.5px; font-weight: 700; color: #fff; border-radius: 9px; padding: 1px 7px; margin-right: 3px; }
+  .gu { background: var(--blue); } .fd { background: var(--fire); } .res { background: var(--green); } .nfa { background: var(--purple); }
+  .desc { font-size: 13px; line-height: 1.45; margin-top: 3px; }
+  .out { margin-top: 4px; font-size: 12.3px; color: var(--sub); }
+  .out b { color: var(--fire); font-weight: 700; }
+  .scr { font-size: 12.3px; color: var(--navy); font-weight: 700; }
+  .noimg .row { grid-template-columns: 46px 1fr; }
+  .noimg .pic { display: none; }
+  .foot { margin-top: 4px; font-size: 12px; color: var(--sub); text-align: center; }
+</style></head>
+<body>
+  <h1>유성구 선도 시범의 한 해와 그 뒤</h1>
+  <div class="lead">실제 운영 전의 제안 시나리오다. 조회 화면은 '누구에게, 언제, 어떤 주제로'를 정하는 데 쓰고, 점검 항목은 제도와 안전 원칙을 따른다.</div>
+  <div class="tl">
+    <div class="row">
+      <div class="num">1</div>
+      <div class="pic"><img src="삽화/s1.png"></div>
+      <div class="box">
+        <div class="top"><span class="when">시범 전</span><span class="ttl">대상 유형을 고르고 목록을 만든다</span><span class="tab">표 5의 1)</span></div>
+        <div><span class="who gu">유성구 담당자</span></div>
+        <div class="desc">조회 화면에서 방문 대상 유형(점수표 7점 이상)과 공통 안내 대상(철근콘크리트 다가구·아파트)을 확인하고, 건축물대장<span style="white-space:nowrap">(구조·층수·용도)</span>으로 대상 건물 목록을 만든다. 목록에는 유형과 등급만 적고, 대장에 없는 기타 주거는 현장에서 확인한다.</div>
+        <div class="out">산출: <b>대상 건물 목록</b>, 대장–점수표 대응표 · <span class="scr">화면 ① 건물 유형 조회, ② 유성구 점검 우선순위</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="num">2</div>
+      <div class="pic"><img src="삽화/s2.png"></div>
+      <div class="box">
+        <div class="top"><span class="when">시범 1년 안</span><span class="ttl">고위험 유형을 방문 점검한다</span><span class="tab">표 5의 2)</span></div>
+        <div><span class="who fd">관할 소방서</span><span class="who res">거주자</span></div>
+        <div class="desc">거주자의 승낙을 받아 주택용소방시설(단독경보형감지기·소화기)의 설치와 작동을 확인하고, <span style="white-space:nowrap">전기·침구</span> 안전과 야간 대피를 안내한다.</div>
+        <div class="out">산출: <b>방문·동의 건수, 주택용소방시설 확인 가구 수</b></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="num">3</div>
+      <div class="pic"><img src="삽화/s3.png"></div>
+      <div class="box">
+        <div class="top"><span class="when">겨울·봄</span><span class="ttl">다가구·아파트에 공통 안내를 보낸다</span><span class="tab">표 5의 2)</span></div>
+        <div><span class="who gu">유성구</span><span class="who res">다가구 소유자 · 아파트 관리 주체</span></div>
+        <div class="desc">화재가 많은 철근콘크리트 다가구·아파트에는 겨울·봄철, 전기적 요인, 침구·직물·가구 착화를 중심으로 안내한다.</div>
+        <div class="out">산출: <b>안내 도달(소유자·관리 주체·세대 수)</b> · <span class="scr">화면 ③ 화재 상황 보기</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="num">4</div>
+      <div class="pic"><img src="삽화/s4.png"></div>
+      <div class="box">
+        <div class="top"><span class="when">화재가 나면</span><span class="ttl">설비와 대응을 나눠 기록한다</span><span class="tab">표 5의 2)</span></div>
+        <div><span class="who fd">관할 소방서 조사관</span></div>
+        <div class="desc">보조 기록지에 설비의 설치·작동과 거주자 대응을 나눠 적고, '미설치'와 '미기록'을 구분하며, 층수에 따른 연소확대범위 판정 기준을 따른다.</div>
+        <div class="out">산출: <b>빈칸·'확인 못 함' 비율, 조사자 간 판정 일치율</b></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="num">5</div>
+      <div class="pic"><img src="삽화/s5.png"></div>
+      <div class="box">
+        <div class="top"><span class="when">시범 뒤·해마다</span><span class="ttl">새 자료로 갱신하고 대전으로 넓힌다</span><span class="tab">표 5의 3)·4)</span></div>
+        <div><span class="who gu">유성구</span><span class="who fd">관할 소방서</span><span class="who nfa">대전시·대전소방본부·소방청</span></div>
+        <div class="desc">새 자료로 모형을 보정하고 성능을 점검한다. 대전시·대전소방본부와 협의해 대전 5개 구로 넓히고 결과 지표를 7점 미만 유형과 견주어 보며, 공개 자료의 항목 개선을 소방청에 건의한다.</div>
+        <div class="out">산출: <b>연간 평가, 대상 기준 조정</b> · <span class="scr">화면 ④ 근거와 주의</span></div>
+      </div>
+    </div>
+  </div>
+<script>window.addEventListener('load', function () {
+  var imgs = Array.prototype.slice.call(document.querySelectorAll('.pic img'));
+  if (imgs.some(function (i) { return !i.complete || i.naturalWidth === 0; })) document.body.classList.add('noimg');
+});</script>
+</body></html>
