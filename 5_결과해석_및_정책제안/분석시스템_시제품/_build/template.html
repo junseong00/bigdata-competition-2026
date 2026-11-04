@@ -235,6 +235,13 @@ table.ys th{background:#e9edf3}
 /* ④ 근거 */
 table.mx tr.grp td{background:var(--navy)}
 table.mx th{background:#e9edf3}
+/* 디자인 v2.1 (2026-11-04 저녁, 그림 모드만): 제안서 그림 6에서 겹치는 기술 주석을 숨겨 등급판·표를 앞세운다.
+   숨기는 두 줄의 내용은 그림 안 범례(기준선 24.8%)와 제안서 캡션·본문에 있다. 시제품 앱 화면은 바뀌지 않는다. */
+html.fig #res-model,html.fig #res-base-def{display:none}
+html.fig table.kv{font-size:.95rem}
+html.fig .hl-p,html.fig .hl-ratio{line-height:1.18}   /* 주석을 숨기면 큰 숫자 글리프가 칸 아래로 넘쳐 줄 높이를 늘림 */
+html.fig .lk-out .hl{align-items:start}   /* 두 큰 숫자의 윗줄을 맞춤 */
+html.fig .scres{font-size:.88rem;padding:.14rem .35rem}html.fig .scres b{font-size:1rem}   /* 등급 표시가 다음 줄로 꺾이지 않게 */
 </style>
 </head>
 <body>
