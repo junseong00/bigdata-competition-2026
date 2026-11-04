@@ -185,6 +185,56 @@ html.fig .cbar span{min-width:2.9rem}
 html.fig .ys-facts{font-size:.92rem}
 html.fig .use{font-size:.88rem}
 html.fig .flagtxt{font-size:.85rem}
+
+/* ---------- 디자인 v2 (2026-11-04 저녁): 계산·문구·요소 id는 그대로 두고 모양만 바꾼다 ----------
+   원칙: 위험 등급판(①의 게이지)이 주인공이다. 판 하나만 굵은 네이비 틀을 두고, 나머지는 제목줄과 구분선으로 나눈다.
+   색은 정보에만 쓴다: 네이비 = 구조·선택, 주황 = 위험, 등급 4색 = 점수표 위험 등급. 그림자·그라데이션 없음. */
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --line:#d5dce6; --line2:#9aa7b8;
+  --ink:#1a2433; --ink2:#2c3a4f; --ink3:#4a5870;
+  --navy:#1F3864; --accent:#1F3864; --score:#2E75B6; --score-ink:#1F5A93;
+  --b0:#d6e4f3; --b1:#fae39f; --b2:#f5ae78; --b3:#e5795e;
+  --risk:#173b73; --risk-bg:#e8eff9; --risk-bar:#2f5db8;
+  --burden:#7a2e0e; --burden-bg:#fcede3; --burden-bar:#c2501c;
+}
+body{background:var(--bg)}
+header{background:#fff;border-bottom:.22rem solid var(--navy)}
+header h1{color:var(--navy)}
+header h1 .proto{border-color:var(--navy);color:var(--navy)}
+nav.tabs button{border:.12rem solid #c5cfdc;color:var(--navy);background:#fff}
+nav.tabs button:hover{border-color:var(--navy)}
+nav.tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+nav.tabs button:focus-visible,.seg button:focus-visible,.btn:focus-visible{outline:.18rem solid var(--score);outline-offset:.1rem}
+footer{background:var(--ink)}
+footer .fx b{color:#f2a33a}
+h2,h3{color:var(--navy)}
+.panel{background:var(--panel);border-color:var(--line)}
+.seg button,.btn{border-color:#c5cfdc}
+.seg button:hover,.btn:hover{border-color:var(--navy)}
+.okbox{background:#eef5ef;border-left:none;border-radius:.3rem;color:#1e4d2b}
+.warn{border-left:none;border:.1rem solid var(--warn-line);border-radius:.3rem}
+.mis{border-left:none;border:.1rem solid #d84a4a;border-radius:.3rem}
+/* ① 조회: 결과 숫자와 등급판을 한 판으로 묶는다 */
+.sel{color:var(--navy)}
+.lk-out .panel.hl{border:.14rem solid var(--navy);border-bottom:none;border-radius:.55rem .55rem 0 0;margin-bottom:-.45rem;padding-bottom:.3rem}
+.lk-out .panel.gauge{border:.14rem solid var(--navy);border-top:.07rem dashed var(--line);border-radius:0 0 .55rem .55rem;padding-top:.3rem}
+.hl-p{font-size:3.2rem}
+.hl-ratio{font-size:2.4rem}
+/* 점수표와 근거 건수: 상자 대신 제목줄. 점수표는 종이 점검표처럼 칸 선을 둔다 */
+.cards .panel.card{background:transparent;border:none;border-top:.18rem solid var(--navy);border-radius:0;padding:.4rem .1rem 0}
+#score-table th,#score-table td{border:.07rem solid var(--line2);background:#fff;padding:.14rem .4rem}
+#score-table th{background:#eef1f6}
+.scres{border:.12rem solid var(--navy);background:#fff;border-radius:.3rem;padding:.16rem .4rem}
+#evid-table td{background:#fff}
+/* ② 유성구 */
+table.ys th{background:#e9edf3}
+.cbar .track{background:#e6ebf2}
+.use.none{border-color:#b8c4d3}
+/* ③ 상황 */
+.must{background:#fff6e5;border-color:#e7a33e;color:#5c2a06}
+/* ④ 근거 */
+table.mx tr.grp td{background:var(--navy)}
+table.mx th{background:#e9edf3}
 </style>
 </head>
 <body>
@@ -453,29 +503,36 @@ function gaugeSVG(p, ps, base) {
   var W = 1000, L = 34, R = 966;
   function x(v) { return L + (R - L) * Math.max(0, Math.min(v, GMAX)) / GMAX; }
   function cx(v, pad) { return Math.max(L + pad, Math.min(R - pad, x(v))); }
-  var s = '<svg viewBox="0 0 ' + W + ' 122" role="img" aria-label="확률 위치">';
+  // 디자인 v2: 점수표 등급이 속한 칸만 진하게 칠하고 굵은 네이비 테두리를 둔다(나머지 칸은 옅게). 글자와 계산은 전과 같다.
+  var gi = gradeIndex(ps), BY = 38, BH = 40;
+  var s = '<svg viewBox="0 0 ' + W + ' 128" role="img" aria-label="확률 위치">';
   GRADES.forEach(function (g, i) {
-    var x0 = x(g.하한), x1 = x(g.상한 === null ? GMAX : g.상한);
-    s += '<rect x="' + x0 + '" y="40" width="' + (x1 - x0) + '" height="32" fill="var(--b' + i + ')"/>';
-    s += '<text x="' + (x0 + x1) / 2 + '" y="62" text-anchor="middle" font-size="19" font-weight="700" fill="#1f2937">' + esc(g.등급) + '</text>';
+    var x0 = x(g.하한), x1 = x(g.상한 === null ? GMAX : g.상한), on = i === gi;
+    s += '<rect x="' + x0 + '" y="' + BY + '" width="' + (x1 - x0) + '" height="' + BH + '" fill="var(--b' + i + ')"' + (on ? '' : ' fill-opacity="0.42"') + '/>';
+    s += '<text x="' + (x0 + x1) / 2 + '" y="' + (BY + (on ? 28 : 26)) + '" text-anchor="middle" font-size="' + (on ? 24 : 18) + '" font-weight="' + (on ? 800 : 700) +
+      '" fill="' + (on ? '#1a2433' : '#4a5870') + '">' + esc(g.등급) + '</text>';
   });
-  s += '<rect x="' + L + '" y="40" width="' + (R - L) + '" height="32" fill="none" stroke="#475569" stroke-width="1.5"/>';
+  s += '<rect x="' + L + '" y="' + BY + '" width="' + (R - L) + '" height="' + BH + '" fill="none" stroke="#9aa7b8" stroke-width="1.5"/>';
+  (function () {
+    var g = GRADES[gi], x0 = x(g.하한), x1 = x(g.상한 === null ? GMAX : g.상한);
+    s += '<rect x="' + x0 + '" y="' + BY + '" width="' + (x1 - x0) + '" height="' + BH + '" fill="none" stroke="#1F3864" stroke-width="4"/>';
+  })();
   var ticks = [0];
   GRADES.forEach(function (g) { if (g.상한 !== null) ticks.push(g.상한); });
   ticks.push(GMAX);
   ticks.forEach(function (t) {
-    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="72" y2="79" stroke="#475569" stroke-width="2"/>';
-    s += '<text x="' + x(t) + '" y="117" text-anchor="middle" font-size="17" fill="#334155">' + Math.round(t * 100) + '%</text>';
+    s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="' + (BY + BH) + '" y2="' + (BY + BH + 7) + '" stroke="#4a5870" stroke-width="2"/>';
+    s += '<text x="' + x(t) + '" y="124" text-anchor="middle" font-size="17" fill="#2c3a4f">' + Math.round(t * 100) + '%</text>';
   });
   var xb = x(base);
-  s += '<line x1="' + xb + '" x2="' + xb + '" y1="32" y2="80" stroke="#0b1220" stroke-width="3" stroke-dasharray="7 5"/>';
+  s += '<line x1="' + xb + '" x2="' + xb + '" y1="' + (BY - 8) + '" y2="' + (BY + BH + 8) + '" stroke="#1a2433" stroke-width="3" stroke-dasharray="7 5"/>';
   var xs = x(ps);
-  s += '<path d="M' + (xs - 10) + ' 90 L' + (xs + 10) + ' 90 L' + xs + ' 74 Z" fill="var(--accent)"/>';
+  s += '<path d="M' + (xs - 10) + ' ' + (BY + BH + 18) + ' L' + (xs + 10) + ' ' + (BY + BH + 18) + ' L' + xs + ' ' + (BY + BH + 2) + ' Z" fill="var(--score)"/>';
   var right = xs > 760;
-  s += '<text x="' + (right ? xs - 15 : xs + 15) + '" y="93" text-anchor="' + (right ? 'end' : 'start') + '" font-size="19" font-weight="700" fill="var(--accent)">점수표 ' + pct1(ps) + '</text>';
+  s += '<text x="' + (right ? xs - 15 : xs + 15) + '" y="' + (BY + BH + 21) + '" text-anchor="' + (right ? 'end' : 'start') + '" font-size="19" font-weight="700" fill="var(--score-ink)">점수표 ' + pct1(ps) + '</text>';
   var xp = x(p);
-  s += '<path d="M' + (xp - 13) + ' 23 L' + (xp + 13) + ' 23 L' + xp + ' 40 Z" fill="#0b1220"/>';
-  s += '<text x="' + cx(p, 70) + '" y="19" text-anchor="middle" font-size="21" font-weight="800" fill="#0b1220">M1 ' + pct1(p) + '</text>';
+  s += '<path d="M' + (xp - 13) + ' ' + (BY - 17) + ' L' + (xp + 13) + ' ' + (BY - 17) + ' L' + xp + ' ' + BY + ' Z" fill="#1a2433"/>';
+  s += '<text x="' + cx(p, 70) + '" y="' + (BY - 21) + '" text-anchor="middle" font-size="21" font-weight="800" fill="#1a2433">M1 ' + pct1(p) + '</text>';
   return s + '</svg>';
 }
 
@@ -559,7 +616,7 @@ function initLookupStatic() {
     return g.등급 + ' ' + (g.상한 === null ? '≥' + Math.round(g.하한 * 100) + '%' : (g.하한 === 0 ? '<' + Math.round(g.상한 * 100) + '%' : Math.round(g.하한 * 100) + '~' + Math.round(g.상한 * 100) + '%'));
   }).join(' · ');
   $('#gauge-legend').innerHTML =
-    '<span>▼ M1 확률(이 유형)</span><span style="color:var(--accent)">▲ 점수표 확률</span>' +
+    '<span>▼ M1 확률(이 유형)</span><span style="color:var(--score-ink)">▲ 점수표 확률</span>' +
     '<span>┆ 기준선 ' + pct1(B.비율) + '(전국 평균 예측)</span><span>바탕 = 점수표 위험 등급 구간: ' + esc(G) + '</span>';
   $('#sc-note').textContent = '점수표는 구조·층수·주거유형 세 변수의 정수 점수(1점 = ' + DATA.v1['1점'] + ')로, 지하층과 층수 세부 구간을 쓰지 않고 반올림했다. 그래서 위 M1 확률과 다를 수 있다. 총점 → 확률: ' + DATA.v1.식 + '(2023 보정).';
 }
@@ -628,7 +685,7 @@ function initYuseongStatic() {
   $('#ys-facts').innerHTML =
     '<div class="big">유성구 화재 2021–2024: ' + intTxt(T.n) + '건(번진 ' + intTxt(T.k) + '건) · 건물 유형 칸 ' + Y.rows.length + '개</div>' +
     '<div>기대 확대 건수 E 합 <b>' + T.E.toFixed(1) + '건</b>(전국 모형 기준, 모형 계산값) · 관측 번진 <b>' + intTxt(T.k) + '건</b>(측정값) · 대전 보정 E ' + T.Edj.toFixed(1) + '건(참고, 표본 안 값)</div>' +
-    '<div>→ 유성구는 확대로 기록된 비율이 전국 기대보다 낮다. 실제 위험 차이인지 기록 차이인지 이 자료로 가를 수 없다.</div>';
+    '<div>→ 유성구는 2021–2024년 확대로 기록된 비율이 전국 기대보다 낮았다(화재 단위). 다른 시군구들 사이의 흩어짐을 넣으면 구간이 1을 포함한다.</div>';
   $('#ys-use').innerHTML =
     '<div class="use risk"><b>건당 위험 순위 → 점검 대상에 넣을 유형</b><br>화재 1건이 번질 가능성(칸 안 화재의 평균 예측 확률) 순서. 구조·층수가 좌우한다.</div>' +
     '<div class="use burden"><b>부담 순위 → 점검 분량을 많이 둘 곳</b><br>기대 확대 건수 E(= 칸 안 화재의 예측 확률 합) 순서. 화재 빈도가 좌우한다.</div>' +
@@ -712,17 +769,17 @@ function barsSVG(res) {
   var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="요인별 오즈 배수">';
   for (var e = LO; e <= HI; e++) {
     var xv = x(Math.pow(2, e));
-    s += '<line x1="' + xv + '" x2="' + xv + '" y1="' + top + '" y2="' + (H - 30) + '" stroke="' + (e === 0 ? '#0b1220' : '#cbd5e1') + '" stroke-width="' + (e === 0 ? 2.5 : 1.2) + '"/>';
+    s += '<line x1="' + xv + '" x2="' + xv + '" y1="' + top + '" y2="' + (H - 30) + '" stroke="' + (e === 0 ? '#1a2433' : '#cbd5e1') + '" stroke-width="' + (e === 0 ? 2.5 : 1.2) + '"/>';
     s += '<text x="' + xv + '" y="' + (H - 10) + '" text-anchor="middle" font-size="17" fill="#334155">×' + (e >= 0 ? Math.pow(2, e) : '1/' + Math.pow(2, -e)) + '</text>';
   }
   rows.forEach(function (p, i) {
     var y = top + i * rowH, xa = x(1), xb = x(p.or);
-    var col = p.or >= 1 ? '#b45309' : '#0f766e';
-    if (p.total) s += '<line x1="20" x2="' + (W - 20) + '" y1="' + (y + 2) + '" y2="' + (y + 2) + '" stroke="#0b1220" stroke-width="1.5"/>';
-    s += '<text x="20" y="' + (y + 18) + '" font-size="18" font-weight="700" fill="#0b1220">' + esc(p.v) + '</text>';
+    var col = p.or >= 1 ? '#c2501c' : '#2e75b6';   // 디자인 v2: 오즈를 키우면 주황, 줄이면 파랑
+    if (p.total) s += '<line x1="20" x2="' + (W - 20) + '" y1="' + (y + 2) + '" y2="' + (y + 2) + '" stroke="#1a2433" stroke-width="1.5"/>';
+    s += '<text x="20" y="' + (y + 18) + '" font-size="18" font-weight="700" fill="#1a2433">' + esc(p.v) + '</text>';
     s += '<text x="20" y="' + (y + 36) + '" font-size="16" fill="#26354a">' + esc(p.cat) + (!p.total && tiedWith(p.v, p.cat).length ? ' *' : '') + '</text>';
-    s += '<rect x="' + Math.min(xa, xb) + '" y="' + (y + 10) + '" width="' + Math.max(2, Math.abs(xb - xa)) + '" height="21" fill="' + (p.total ? '#0b1220' : col) + '" rx="3"/>';
-    s += '<text x="' + (W - 12) + '" y="' + (y + 27) + '" text-anchor="end" font-size="20" font-weight="800" fill="#0b1220">×' + p.or.toFixed(2) + '</text>';
+    s += '<rect x="' + Math.min(xa, xb) + '" y="' + (y + 10) + '" width="' + Math.max(2, Math.abs(xb - xa)) + '" height="21" fill="' + (p.total ? '#1F3864' : col) + '" rx="3"/>';
+    s += '<text x="' + (W - 12) + '" y="' + (y + 27) + '" text-anchor="end" font-size="20" font-weight="800" fill="#1a2433">×' + p.or.toFixed(2) + '</text>';
   });
   return s + '</svg>';
 }
